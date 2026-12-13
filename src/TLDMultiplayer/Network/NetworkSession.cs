@@ -110,6 +110,9 @@ namespace TLDMultiplayer.Network
         /// </summary>
         private static int _backgroundResets;
 
+        /// <summary>Während einer Sitzung läuft das Spiel ohne Fokus weiter (Fokus-Pause wird übersprungen, Patches\FocusPatch.cs).</summary>
+        public static bool KeepRunningWhenUnfocused => State != SessionState.Idle;
+
         private static void UpdateBackgroundMode()
         {
             bool wanted = State != SessionState.Idle;

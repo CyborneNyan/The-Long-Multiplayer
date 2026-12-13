@@ -5,12 +5,14 @@ using TLDMultiplayer.Network;
 using TLDMultiplayer.Network.Messages;
 using UnityEngine;
 using Campfire = Il2Cpp.Campfire;
+using CampfireState = Il2Cpp.CampfireState;
 using Fire = Il2Cpp.Fire;
 using FireManager = Il2Cpp.FireManager;
 using FireState = Il2Cpp.FireState;
 using GameManager = Il2Cpp.GameManager;
 using GearItem = Il2Cpp.GearItem;
 using GearManager = Il2Cpp.GearManager;
+using HeatSourceManager = Il2Cpp.HeatSourceManager;
 using ObjectGuid = Il2Cpp.ObjectGuid;
 
 namespace TLDMultiplayer.Sync
@@ -20,9 +22,8 @@ namespace TLDMultiplayer.Sync
     /// Statt viele Spielmethoden zu patchen, prüft die Mod im Takt von Config.FireSyncSeconds alle Feuerstellen der Szene
     /// (FireManager.m_Fires): Ändert sich der Zustand (an/aus/Glut), steigt die Restbrenndauer (nachgelegt)
     /// oder kommt eine neue Feuerstelle dazu (Lagerfeuer gebaut), wird der Stand als Spielstand-Daten (Fire.Serialize) gesendet.
-    /// Der Mitspieler zündet das Feuer an wie das Spiel selbst: mit einem kurz erzeugten Brennstoff über Fire.TurnOn,
-    /// danach wird die Brenndauer über m_MaxOnTODSeconds auf die Restdauer gesetzt. (Fire.Deserialize und
-    /// FireStateSet/ForceBurnTimeInMinutes ergaben im Test 2026-12-13 kein sichtbares Feuer und Restdauer 0.)
+    /// Der Mitspieler setzt das Feuer direkt auf brennend (Brenndauer, Wärmequelle, FireStateSet und Flammen-Effekt
+    /// m_FX.TriggerStage, wie SkyCoop); reicht das nicht, Fallback über Fire.TurnOn mit kurz erzeugtem Brennstoff.
     /// „Aus“ wird nicht gesendet: Feuer gehen in TLD nur durch Abbrennen aus, das passiert bei beiden selbst.
     /// So kann ein missglücktes Übernehmen nie das echte Feuer des anderen ausmachen. „Ausgeblasen“ (Wind) wird gesendet.
     /// Zwischenstände beim Anzünden (Starting_*) werden nicht gesendet, sonst pendeln sie hin und her.
@@ -186,6 +187,38 @@ namespace TLDMultiplayer.Sync
             }
         }
 
+        /// <summary>
+        /// Feuer als brennend setzen, ohne Brennstoff: Brenndauer, Wärmequelle, Zustand, Flammen-Effekt (m_FX.TriggerStage),
+        /// Lagerfeuer-Zustand. Der Effekt-Aufruf fehlte bisher; ohne ihn bleibt das Feuer unsichtbar.
+        /// </summary>
+        private static void ForceBurning(Fire fire, float remaining)
+        {
+            fire.m_StartedByPlayer = true;
+            fire.m_MaxOnTODSeconds = fire.m_ElapsedOnTODSeconds + Math.Max(0f, remaining);
+            if (fire.m_ApplyToHeatSource && fire.m_HeatSource != null)
+            {
+                if (!fire.m_HeatSource.IsTurnedOn()) fire.m_HeatSource.TurnOn();
+                HeatSourceManager heat = GameManager.GetHeatSourceManagerComponent();
+                if (heat != null && !heat.m_HeatSources.Contains(fire.m_HeatSource)) heat.AddHeatSource(fire.m_HeatSource);
+            }
+            fire.FireStateSet(FireState.FullBurn);
+            if (fire.m_FX != null) fire.m_FX.TriggerStage(FireState.FullBurn, true, true);
+            if (fire.m_Campfire != null) fire.m_Campfire.SetState(CampfireState.Lit);
+        }
+
+        /// <summary>Feuer als ausgegangen setzen (Gegenstück zu ForceBurning), falls TurnOff nicht reicht.</summary>
+        private static void ForceOut(Fire fire)
+        {
+            if (fire.m_HeatSource != null)
+            {
+                if (fire.m_HeatSource.IsTurnedOn()) fire.m_HeatSource.TurnOff();
+                GameManager.GetHeatSourceManagerComponent()?.RemoveHeatSource(fire.m_HeatSource);
+            }
+            fire.FireStateSet(FireState.Blownout);
+            if (fire.m_FX != null) fire.m_FX.TriggerStage(FireState.Blownout, true, true);
+            if (fire.m_Campfire != null) fire.m_Campfire.SetState(CampfireState.BurntOut);
+        }
+
         /// <summary>Feuer anzünden wie das Spiel: kurz einen Brennstoff erzeugen, Fire.TurnOn, Brennstoff wieder entfernen.</summary>
         private static bool LightWithFuel(Fire fire)
         {
@@ -244,14 +277,17 @@ namespace TLDMultiplayer.Sync
             {
                 // Mehrere Wege nacheinander, bis das Feuer brennt; nach jedem Schritt die inneren Werte ins Log (Diagnose, Test 2026-12-13)
                 TryStep(fire, guid, "1 Deserialize (wie beim Laden)", () => { if (fireData.Length > 0) fire.Deserialize(fireData); });
-                if (!IsBurning(fire)) TryStep(fire, guid, "2 TurnOn mit Brennstoff", () => LightWithFuel(fire));
-                if (!IsBurning(fire)) TryStep(fire, guid, "3 FireStateSet(FullBurn)", () => fire.FireStateSet(FireState.FullBurn));
-                if (fire.GetFireState() == FireState.FullBurn)
+                // Zustand, Wärme und Flammen direkt setzen (Ansatz wie SkyCoop)
+                TryStep(fire, guid, "2 Brennen erzwingen (Zustand, Wärme, Flammen)", () => ForceBurning(fire, remaining));
+                if (!IsBurning(fire)) TryStep(fire, guid, "3 TurnOn mit Brennstoff", () => LightWithFuel(fire));
+                if (fire.GetFireState() == FireState.FullBurn && Math.Abs(fire.GetRemainingLifeTimeSeconds() - remaining) > 60f)
                     TryStep(fire, guid, "Brenndauer setzen", () => fire.m_MaxOnTODSeconds = fire.m_ElapsedOnTODSeconds + remaining);
             }
             else if (target == FireState.Blownout && fire.GetFireState() == FireState.FullBurn)
             {
                 TryStep(fire, guid, "TurnOff", () => fire.TurnOff());
+                if (fire.GetFireState() == FireState.FullBurn)
+                    TryStep(fire, guid, "Ausgehen erzwingen", () => ForceOut(fire));
             }
 
             FireState after = fire.GetFireState();

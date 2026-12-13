@@ -55,6 +55,17 @@ Weitere, noch nicht genutzt, aber für später interessant:
 - `ObjectGuid.GetGuidFromGameObject(GameObject)` → `string` (feste Kennung eines Objekts im Spielstand).
 - Noch im Spiel zu bestätigen: ob die GUID eines Containers in verschiedenen Spielständen gleich ist und ob das Spiel `MarkAsInspected` auch beim Laden aufruft.
 
+## Feuer: Brennen erzwingen (nach SkyCoop, 2026-12-13)
+
+- Signaturen bestätigt (TLD 2.61): `Fire.m_FX` (`EffectsControllerFire`) mit `TriggerStage(FireState curState, bool shouldPlay, bool stopOtherStages)`, `Fire.m_HeatSource` (`HeatSource.TurnOn/TurnOff/IsTurnedOn`), `Fire.m_ApplyToHeatSource`, `Fire.m_StartedByPlayer`, `Fire.m_Campfire.SetState(CampfireState Placed/Lit/BurntOut)`.
+- `GameManager.GetHeatSourceManagerComponent()`: `AddHeatSource/RemoveHeatSource(HeatSource)`, `m_HeatSources`.
+- Ohne `m_FX.TriggerStage` bleibt ein per `FireStateSet` gesetztes Feuer unsichtbar (Vermutung aus den Tests, im Spiel zu bestätigen).
+
+## Fokus / Minimieren
+
+- `GameManager.OnApplicationFocus(bool focusStatus)` und `GameManager.PauseWhenFocusLost(bool focusLost)` (statisch) halten das Spiel bei Fokusverlust an. Während einer Sitzung werden beide übersprungen (`Patches\FocusPatch.cs`).
+- Weitere: `GameManager.m_IsPaused`, `m_PausedWhenFocusLost` (statisch), `InputManager.PauseGame()`. Das Pausenmenü (Esc) hält weiterhin an.
+
 ## Items (3.3)
 
 - `PlayerManager.ProcessPickupItemInteraction(GearItem item, bool forceEquip, bool forceEquipImmediate, bool skipAudio)` liefert bool. Der Client fordert hier vor der Interaktion die Reservierung an und ruft die Methode nach Freigabe mit den ursprünglichen Argumenten erneut auf.
