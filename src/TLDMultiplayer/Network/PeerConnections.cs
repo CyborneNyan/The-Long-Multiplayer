@@ -35,6 +35,8 @@ namespace TLDMultiplayer.Network
         public static event Action<ulong> ConnectionLost;
         /// <summary>Die Verbindung zu einem Spieler kam innerhalb des Zeitlimits nicht zustande.</summary>
         public static event Action<ulong> ConnectTimedOut;
+        /// <summary>Ein Spieler wurde entfernt (egal aus welchem Grund).</summary>
+        public static event Action<ulong> Removed;
 
         /// <summary>true, wenn dieser Spieler der Host ist (prüft die Versionen der Clients).</summary>
         public static bool IsHost { get; set; }
@@ -59,6 +61,15 @@ namespace TLDMultiplayer.Network
 
         public static bool IsConnected(ulong steamId) => _peers.TryGetValue(steamId, out Peer p) && p.State == PeerState.Connected;
 
+        /// <summary>SteamIDs aller verbundenen Spieler (Kopie, darf beim Durchlaufen verändert werden).</summary>
+        public static List<ulong> GetConnected()
+        {
+            var list = new List<ulong>();
+            foreach (var pair in _peers)
+                if (pair.Value.State == PeerState.Connected) list.Add(pair.Key);
+            return list;
+        }
+
         /// <summary>Spieler aufnehmen; ab jetzt wird Hello gesendet, bis die Verbindung steht.</summary>
         public static void Add(ulong steamId)
         {
@@ -75,6 +86,7 @@ namespace TLDMultiplayer.Network
             if (sendGoodbye) SteamP2P.Send(steamId, new MessageWriter(MessageId.Goodbye).ToArray(), reliable: true);
             SteamP2P.CloseSession(steamId);
             Log.Info($"P2P: Verbindung zu {steamId} getrennt");
+            Removed?.Invoke(steamId);
         }
 
         public static void RemoveAll(bool sendGoodbye)

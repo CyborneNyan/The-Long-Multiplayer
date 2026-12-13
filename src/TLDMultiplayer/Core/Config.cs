@@ -24,6 +24,8 @@ namespace TLDMultiplayer.Core
         private static MelonPreferences_Entry<float> _heartbeatSeconds;
         private static MelonPreferences_Entry<float> _connectionTimeoutSeconds;
         private static MelonPreferences_Entry<float> _connectTimeoutSeconds;
+        private static MelonPreferences_Entry<float> _playerSendRate;
+        private static MelonPreferences_Entry<float> _playerDebugLogSeconds;
 
         /// <summary>Zusätzliche Debug-Ausgaben im Log (Log.Debug). Standard: aus.</summary>
         public static bool DebugLogging => _debugLogging != null && _debugLogging.Value;
@@ -61,6 +63,12 @@ namespace TLDMultiplayer.Core
         /// <summary>Steht die Verbindung nach so vielen Sekunden noch nicht, wird der Aufbau abgebrochen.</summary>
         public static float ConnectTimeoutSeconds => _connectTimeoutSeconds?.Value ?? 20f;
 
+        /// <summary>Wie oft pro Sekunde der eigene Spielerzustand (Position, Blickrichtung) gesendet wird.</summary>
+        public static float PlayerSendRate => _playerSendRate?.Value ?? 10f;
+
+        /// <summary>Abstand (Sekunden) der Debug-Logzeilen zu empfangenen Spielerzuständen.</summary>
+        public static float PlayerDebugLogSeconds => _playerDebugLogSeconds?.Value ?? 2f;
+
         /// <summary>Einmal beim Start der Mod aufrufen, bevor Einstellungen gelesen werden.</summary>
         public static void Init()
         {
@@ -90,6 +98,10 @@ namespace TLDMultiplayer.Core
                 "Sekunden ohne Nachricht, nach denen eine Verbindung als verloren gilt");
             _connectTimeoutSeconds = _category.CreateEntry("ConnectTimeoutSeconds", 20f, "Verbindungsaufbau max. (s)",
                 "Sekunden, nach denen ein nicht abgeschlossener Verbindungsaufbau abgebrochen wird");
+            _playerSendRate = _category.CreateEntry("PlayerSendRate", 10f, "Spielerzustand pro Sekunde",
+                "Wie oft pro Sekunde Position und Blickrichtung gesendet werden");
+            _playerDebugLogSeconds = _category.CreateEntry("PlayerDebugLogSeconds", 2f, "Debug-Log Spielerzustand (s)",
+                "Abstand in Sekunden der Debug-Logzeilen zu empfangenen Spielerzuständen");
 
             // Datei sofort schreiben, damit die Einträge in MelonPreferences.cfg sichtbar sind
             _category.SaveToFile(false);

@@ -11,6 +11,6 @@ namespace TLDMultiplayer.Core
         /// Version des Netzwerk-Protokolls. Erhöhen, wenn sich Nachrichten (IDs oder Inhalt) ändern.
         /// Host und Client müssen dieselbe Mod-Version und dieselbe Protokoll-Version haben.
         /// </summary>
-        public const int ProtocolVersion = 2; // 2: Heartbeat (Roadmap 1.5)
+        public const int ProtocolVersion = 3; // 2: Heartbeat (1.5), 3: PlayerState (2.1)
     }
 }

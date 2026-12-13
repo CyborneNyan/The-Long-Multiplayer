@@ -1,5 +1,6 @@
 using MelonLoader;
 using TLDMultiplayer.Network;
+using TLDMultiplayer.Sync;
 using TLDMultiplayer.UI;
 using UnityEngine;
 
@@ -21,6 +22,7 @@ namespace TLDMultiplayer.Core
             Log.Info($"geladen (Version {Info.Version})");
             Log.Info($"DebugLogging: {(Config.DebugLogging ? "an" : "aus")}");
             Log.Debug("Debug-Ausgaben sind aktiv");
+            PlayerSync.Init();
         }
 
         // Wird von MelonLoader nach jedem Szenenwechsel aufgerufen
@@ -34,6 +36,7 @@ namespace TLDMultiplayer.Core
         {
             LobbyWindow.Update();
             NetworkSession.Update(Time.unscaledTime);
+            PlayerSync.Update(Time.unscaledTime);
         }
 
         // Für IMGUI-Zeichnungen

@@ -24,5 +24,11 @@ namespace TLDMultiplayer.Network.Messages
 
         /// <summary>Lebenszeichen zwischen verbundenen Spielern (siehe Config.HeartbeatSeconds). Kein Inhalt.</summary>
         Heartbeat = 5,
+
+        /// <summary>
+        /// Zustand des eigenen Spielers, schnell gesendet (Config.PlayerSendRate).
+        /// Inhalt: uint laufende Nummer, string Szene, Vector3 Position, float Drehung links/rechts (Grad), float Blick hoch/runter (Grad).
+        /// </summary>
+        PlayerState = 6,
     }
 }

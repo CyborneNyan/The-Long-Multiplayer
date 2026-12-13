@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using TLDMultiplayer.Core;
 using TLDMultiplayer.Network;
 using TLDMultiplayer.Network.Steam;
+using TLDMultiplayer.Sync;
 using UnityEngine;
 
 namespace TLDMultiplayer.UI
@@ -94,6 +95,13 @@ namespace TLDMultiplayer.UI
                     string tags = (player.IsHost ? " [Host]" : "") + (player.IsLocal ? " (du)" : "");
                     string conn = player.IsLocal ? "" : (player.Connected ? " – verbunden" : " – verbinde …");
                     lines.Add(y => GUI.Label(Row(y), $"  {player.Name}{tags}{conn}"));
+                    if (!player.IsLocal && player.Connected)
+                    {
+                        // Kontrollanzeige für 2.1: zuletzt empfangene Szene und Position
+                        PlayerSync.RemoteState rs = PlayerSync.GetRemote(player.SteamId);
+                        string pos = rs == null ? "noch keine Position" : $"Szene {rs.Scene}, {PlayerSync.Format(rs.Position)}";
+                        lines.Add(y => GUI.Label(Row(y), $"      {pos}"));
+                    }
                 }
             }
 

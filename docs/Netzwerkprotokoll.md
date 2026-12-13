@@ -1,6 +1,6 @@
 # Netzwerkprotokoll (Roadmap 1.3)
 
-Stand: 2026-12-13, Mod-Version 0.0.1, Protokoll-Version 2 (`Core\ModInfo.cs`).
+Stand: 2026-12-13, Mod-Version 0.0.1, Protokoll-Version 3 (`Core\ModInfo.cs`).
 
 ## Aufbau einer Nachricht
 
@@ -38,6 +38,12 @@ MessageRouter.Register(MessageId.Xyz, (sender, reader) => { … reader.ReadFloat
 4. Client: `Welcome` → verbunden. `Reject` → verlässt die Sitzung, Grund steht im Lobby-Fenster und im Log.
 5. `Hello` vom Host beim Client öffnet nur die Sitzung, entschieden wird per `Welcome`/`Reject`.
 6. `Goodbye` beim Verlassen. Geht der Host, verlässt der Client die Sitzung.
+
+## Spielerzustand (Roadmap 2.1)
+
+`PlayerState` (ID 6), schnell gesendet, `PlayerSendRate` mal pro Sekunde (Standard 10) an alle verbundenen Spieler, nur wenn man im Spiel ist (nicht Hauptmenü/Laden).
+Inhalt: `uint` laufende Nummer, `string` Szene, `Vector3` Position, `float` Drehung (Grad), `float` Blick hoch/runter (Grad, −90 … 90).
+Empfänger verwerfen Pakete mit älterer laufender Nummer. Etwa 40 Bytes + Szenenname pro Paket.
 
 ## Verbindungsabbrüche (Roadmap 1.5)
 
