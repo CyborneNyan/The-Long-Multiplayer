@@ -42,6 +42,9 @@ namespace TLDMultiplayer.UI
         private static Il2CppSystem.Action _back;
         // Klick-Aktion erst im nächsten Update ausführen: das Menü nicht umbauen, während es den Klick noch verarbeitet
         private static Action _pending;
+        // Klicks bis zu diesem Zeitpunkt ignorieren: nach einem Umbau verschieben sich die Einträge, ein zweiter Klick
+        // an dieselbe Stelle träfe sonst einen anderen Eintrag (Test 17:22: Doppelklick auf „Hosten“ traf „Zurück“)
+        private static float _ignoreClicksUntil;
         // Umgewandelte Delegates festhalten, solange das Menü sie benutzt
         private static readonly List<Il2CppSystem.Action> _actions = new List<Il2CppSystem.Action>();
 
@@ -86,15 +89,15 @@ namespace TLDMultiplayer.UI
                     run();
                     if (!_open) return;
                 }
-                if (now < _nextCheck) return;
-                _nextCheck = now + CheckSeconds;
-
+                // Jeden Frame prüfen, damit die Spielstand-Auswahl sofort aufgeht, sobald die Lobby steht
                 if (_continueWhenReady && IsReadyToContinue())
                 {
                     _continueWhenReady = false;
                     ContinueToSaves();
                     return;
                 }
+                if (now < _nextCheck) return;
+                _nextCheck = now + CheckSeconds;
                 if (_page == Page.Join && now >= _nextFriendRefresh) RefreshFriends(now);
                 if (Signature() != _signature) Build(_panel.m_BasicMenu.GetSelectedItemIndex());
             }
@@ -178,6 +181,7 @@ namespace TLDMultiplayer.UI
             int index = Math.Max(0, Math.Min(selected, entries.Count - 1));
             if (!entries[index].Selectable) index = entries.FindIndex(x => x.Selectable);
             if (index >= 0) menu.SetItemSelected(index);
+            _ignoreClicksUntil = Time.unscaledTime + Config.MenuClickGuardSeconds;
             Log.Debug($"Multiplayer-Menü aufgebaut ({_page}, {entries.Count} Einträge, Status: {NetworkSession.State})");
         }
 
@@ -226,6 +230,11 @@ namespace TLDMultiplayer.UI
         {
             try
             {
+                if (Time.unscaledTime < _ignoreClicksUntil)
+                {
+                    Log.Debug($"Multiplayer-Menü: „{label}“ ignoriert (Menü wurde gerade umgebaut)");
+                    return;
+                }
                 Log.Debug($"Multiplayer-Menü: „{label}“ gewählt");
                 _pending = action;
             }

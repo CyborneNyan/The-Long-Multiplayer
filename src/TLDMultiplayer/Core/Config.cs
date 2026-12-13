@@ -18,6 +18,7 @@ namespace TLDMultiplayer.Core
         private static MelonPreferences_Entry<int> _p2pChannel;
         private static MelonPreferences_Entry<float> _lobbyPollSeconds;
         private static MelonPreferences_Entry<float> _friendListRefreshSeconds;
+        private static MelonPreferences_Entry<float> _menuClickGuardSeconds;
         private static MelonPreferences_Entry<float> _helloResendSeconds;
         private static MelonPreferences_Entry<int> _maxMessagesPerFrame;
         private static MelonPreferences_Entry<int> _maxMessageBytes;
@@ -66,6 +67,9 @@ namespace TLDMultiplayer.Core
 
         /// <summary>Wie oft (Sekunden) die Liste „Freunde, die hosten“ neu aufgebaut wird, solange das Fenster offen ist.</summary>
         public static float FriendListRefreshSeconds => _friendListRefreshSeconds?.Value ?? 3f;
+
+        /// <summary>Sperrzeit (Sekunden) für Klicks nach jedem Umbau des Multiplayer-Menüs (gegen Doppelklicks auf verschobene Einträge).</summary>
+        public static float MenuClickGuardSeconds => _menuClickGuardSeconds?.Value ?? 0.4f;
 
         /// <summary>Abstand (Sekunden), in dem Hello wiederholt wird, bis die Gegenseite antwortet.</summary>
         public static float HelloResendSeconds => _helloResendSeconds?.Value ?? 1f;
@@ -170,6 +174,8 @@ namespace TLDMultiplayer.Core
                 "Abstand in Sekunden, in dem Lobby-Ergebnisse und Mitglieder abgefragt werden");
             _friendListRefreshSeconds = _category.CreateEntry("FriendListRefreshSeconds", 3f, "Freundesliste (s)",
                 "Abstand in Sekunden, in dem die Liste der hostenden Freunde aktualisiert wird");
+            _menuClickGuardSeconds = _category.CreateEntry("MenuClickGuardSeconds", 0.4f, "Menü-Klicksperre (s)",
+                "Sekunden nach einem Umbau des Multiplayer-Menüs, in denen Klicks ignoriert werden");
             _helloResendSeconds = _category.CreateEntry("HelloResendSeconds", 1f, "Hello-Wiederholung (s)",
                 "Abstand in Sekunden, in dem der Verbindungsaufbau wiederholt wird");
             _maxMessagesPerFrame = _category.CreateEntry("MaxMessagesPerFrame", 32, "Nachrichten pro Frame",
