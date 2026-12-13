@@ -91,7 +91,7 @@ Weitere, noch nicht genutzt, aber für später interessant:
 
 - `Il2Cpp.Panel_PauseMenu`: `ConfigureMenu()` baut `m_BasicMenu` aus `m_MenuItems` (`List<Panel_PauseMenu.PauseMenuItemType>`: BackToGame, Badges, Options, Quit, Debug) über `AddMenuItem(int itemIndex)` und `GetActionFromType(PauseMenuItemType)`.
 - Weitere: `Enable(bool)`, `OnDone()` (zurück ins Spiel), `OnOptions()`, `OnQuitGame()`/`DoQuitGame()`, `m_BasicMenuRoot`.
-- Die Mod fügt während einer Sitzung den Typ-Wert 100 vor „Beenden“ ein und setzt nach dem Aufbau Label, Beschreibung und Aktion (`UI\PauseMenuEntry.cs`). Fehlt der Eintrag nach dem Aufbau, wird er direkt per `AddItem` eingefügt. Welcher der beiden Wege greift, steht im Log; im Spiel zu prüfen.
+- Die Mod fügt während einer Sitzung den Typ-Wert 100 vor „Beenden“ ein und setzt nach dem Aufbau Label, Beschreibung und Aktion (`UI\PauseMenuEntry.cs`). Fehlt der Eintrag nach dem Aufbau, wird er direkt per `AddItem` eingefügt. Test 2026-12-13: Der Weg über `m_MenuItems` greift (das Spiel füllt die Liste nicht selbst neu), der Eintrag bekommt Id '100' und Index 4. Wiederherstellen über `Reset()` + `ConfigureMenu()` + `Refresh()` funktioniert im Pausenmenü (anders als im Hauptmenü).
 
 ## Fokus / Minimieren
 
