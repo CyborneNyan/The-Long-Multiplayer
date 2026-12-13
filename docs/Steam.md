@@ -84,7 +84,7 @@ Test im Spiel am 2026-12-13, 09:08:
 | `Network\Steam\SteamP2P.cs` | `ISteamNetworkingMessages`: reiner Transport (Bytes senden/empfangen, Sitzung schließen); seit 1.3 liegt der Verbindungsaufbau in `Network\PeerConnections.cs`, siehe `docs\Netzwerkprotokoll.md` |
 | `Network\NetworkSession.cs` | Verbindet Lobby und P2P; Host verbindet sich mit jedem Client, Client nur mit dem Host |
 | `Network\Messages\MessageId.cs` | Nachrichten-IDs (1 Byte am Anfang jeder Nachricht) |
-| `UI\LobbyWindow.cs` | Fenster auf F8 (Unity IMGUI) |
+| `UI\LobbyWindow.cs` | Fenster auf F6 (bis 2026-12-13 F8; Unity IMGUI) |
 
 **Erkennung der Lobby:** Der Host setzt Lobby-Daten `tldmp_version = <Mod-Version>`. Ein Client verlässt eine Lobby ohne diesen Eintrag sofort wieder. Bei abweichender Version nur eine Warnung (genaue Prüfung in 1.3).
 

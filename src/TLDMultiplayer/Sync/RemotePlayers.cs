@@ -186,7 +186,7 @@ namespace TLDMultiplayer.Sync
                 && now - state.ReceivedAt <= Config.RemoteHideAfterSeconds;
         }
 
-        /// <summary>Wo ist der Mitspieler, aus Sicht des eigenen Spielers? (für F8-Fenster und Log)</summary>
+        /// <summary>Wo ist der Mitspieler, aus Sicht des eigenen Spielers? (für Lobby-Fenster und Log)</summary>
         public static string DescribeLocation(ulong steamId)
         {
             PlayerSync.RemoteState state = PlayerSync.GetRemote(steamId);

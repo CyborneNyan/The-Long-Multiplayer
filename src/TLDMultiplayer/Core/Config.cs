@@ -36,8 +36,8 @@ namespace TLDMultiplayer.Core
         /// <summary>Zusätzliche Debug-Ausgaben im Log (Log.Debug). Standard: aus.</summary>
         public static bool DebugLogging => _debugLogging != null && _debugLogging.Value;
 
-        /// <summary>Taste zum Öffnen/Schließen des Lobby-Fensters (Name aus UnityEngine.KeyCode, z. B. F8).</summary>
-        public static string LobbyWindowKey => _lobbyWindowKey?.Value ?? "F8";
+        /// <summary>Taste zum Öffnen/Schließen des Lobby-Fensters (Name aus UnityEngine.KeyCode, z. B. F6).</summary>
+        public static string LobbyWindowKey => _lobbyWindowKey?.Value ?? "F6";
 
         /// <summary>Maximale Spielerzahl einer Lobby (inklusive Host).</summary>
         public static int MaxPlayers => _maxPlayers?.Value ?? 2;
@@ -100,8 +100,8 @@ namespace TLDMultiplayer.Core
 
             _debugLogging = _category.CreateEntry("DebugLogging", false, "Debug-Logging",
                 "Zusätzliche Debug-Ausgaben im MelonLoader-Log (true = an, false = aus)");
-            _lobbyWindowKey = _category.CreateEntry("LobbyWindowKey", "F8", "Taste Lobby-Fenster",
-                "Taste zum Öffnen/Schließen des Lobby-Fensters (Unity-KeyCode-Name, z. B. F8)");
+            _lobbyWindowKey = _category.CreateEntry("LobbyWindowKey", "F6", "Taste Lobby-Fenster",
+                "Taste zum Öffnen/Schließen des Lobby-Fensters (Unity-KeyCode-Name, z. B. F6)");
             _maxPlayers = _category.CreateEntry("MaxPlayers", 2, "Maximale Spieler",
                 "Maximale Spielerzahl einer Lobby inklusive Host");
             _p2pChannel = _category.CreateEntry("P2PChannel", 0, "P2P-Kanal",

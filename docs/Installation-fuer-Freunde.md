@@ -46,7 +46,7 @@ Spiel starten. Im schwarzen Fenster bzw. in `MelonLoader\Latest.log` muss stehen
 ## Zusammen spielen
 
 1. Beide starten das Spiel bis ins Hauptmenü.
-2. **F8** öffnet bzw. schließt das Multiplayer-Fenster.
+2. **F6** öffnet bzw. schließt das Multiplayer-Fenster.
 3. **Host:** Auf *Hosten* klicken.
 4. **Mitspieler:** Nach ein paar Sekunden erscheint der Host unter *Freunde, die hosten*. Dort auf *Beitreten* klicken.
 5. Bei beiden erscheint *verbunden*. Mit *Verlassen* wird die Verbindung getrennt.

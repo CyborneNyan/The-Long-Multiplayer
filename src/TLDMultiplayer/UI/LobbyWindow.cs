@@ -9,7 +9,7 @@ using UnityEngine;
 namespace TLDMultiplayer.UI
 {
     /// <summary>
-    /// Einfaches Lobby-Fenster (Unity IMGUI), öffnen/schließen mit der Taste aus der Konfiguration (Standard F8).
+    /// Einfaches Lobby-Fenster (Unity IMGUI), öffnen/schließen mit der Taste aus der Konfiguration (Standard F6).
     /// Zeigt Status, Hosten, hostende Freunde mit Beitreten, Spielerliste und Verlassen.
     /// </summary>
     public static class LobbyWindow
@@ -174,8 +174,8 @@ namespace TLDMultiplayer.UI
             _toggleKeyName = name;
             if (!Enum.TryParse(name, true, out _toggleKey))
             {
-                Log.Warning($"Unbekannte Taste '{name}' in LobbyWindowKey, nutze F8");
-                _toggleKey = KeyCode.F8;
+                Log.Warning($"Unbekannte Taste '{name}' in LobbyWindowKey, nutze F6");
+                _toggleKey = KeyCode.F6;
             }
             return _toggleKey;
         }
