@@ -39,6 +39,8 @@ namespace TLDMultiplayer.Core
         private static MelonPreferences_Entry<float> _stallSeconds;
         private static MelonPreferences_Entry<float> _restStartTimeoutSeconds;
         private static MelonPreferences_Entry<float> _containerCheckSeconds;
+        private static MelonPreferences_Entry<float> _fireSyncSeconds;
+        private static MelonPreferences_Entry<float> _fireFuelThresholdSeconds;
 
         /// <summary>Zusätzliche Debug-Ausgaben im Log (Log.Debug). Standard: aus.</summary>
         public static bool DebugLogging => _debugLogging != null && _debugLogging.Value;
@@ -121,6 +123,12 @@ namespace TLDMultiplayer.Core
         /// <summary>Abstand, in dem noch nicht angewendete durchsuchte Container der eigenen Szene gesucht werden.</summary>
         public static float ContainerCheckSeconds => _containerCheckSeconds?.Value ?? 1f;
 
+        /// <summary>Abstand, in dem die Feuerstellen der eigenen Szene auf Änderungen geprüft werden.</summary>
+        public static float FireSyncSeconds => _fireSyncSeconds?.Value ?? 1f;
+
+        /// <summary>Steigt die Restbrenndauer um mehr als so viele (Spiel-)Sekunden, wurde nachgelegt und der Stand wird gesendet.</summary>
+        public static float FireFuelThresholdSeconds => _fireFuelThresholdSeconds?.Value ?? 300f;
+
         /// <summary>Einmal beim Start der Mod aufrufen, bevor Einstellungen gelesen werden.</summary>
         public static void Init()
         {
@@ -180,6 +188,10 @@ namespace TLDMultiplayer.Core
                 "Sekunden, nach denen ein nicht begonnenes gemeinsames Schlafen/Warten als gescheitert gilt");
             _containerCheckSeconds = _category.CreateEntry("ContainerCheckSeconds", 1f, "Container-Prüfung (s)",
                 "Abstand, in dem vom Mitspieler durchsuchte Container in der eigenen Szene gesucht und geleert werden");
+            _fireSyncSeconds = _category.CreateEntry("FireSyncSeconds", 1f, "Feuer-Prüfung (s)",
+                "Abstand, in dem die Feuerstellen der eigenen Szene auf Änderungen geprüft werden");
+            _fireFuelThresholdSeconds = _category.CreateEntry("FireFuelThresholdSeconds", 300f, "Nachlegen ab (Spiel-s)",
+                "Steigt die Restbrenndauer um mehr als so viele Spiel-Sekunden, gilt das als Nachlegen und wird gesendet");
 
             // Datei sofort schreiben, damit die Einträge in MelonPreferences.cfg sichtbar sind
             _category.SaveToFile(false);

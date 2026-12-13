@@ -58,5 +58,26 @@ namespace TLDMultiplayer.Network.Messages
         /// ulong SteamID dessen, der durchsucht hat. Der Host schickt beim Verbinden auch alle gemerkten Einträge der Sitzung.
         /// </summary>
         ContainerSearched = 13,
+
+        /// <summary>Beide Richtungen: Gegenstand aus der Welt aufgehoben (Roadmap 3.3). Inhalt: string Szene, string GUID.</summary>
+        ItemPickedUp = 14,
+
+        /// <summary>
+        /// Beide Richtungen: Gegenstand abgelegt (Roadmap 3.3). Inhalt: string Szene, string GUID, string Prefab-Name,
+        /// Vector3 Position, Quaternion Drehung, string Spielstand-Daten des Gegenstands (GearItem.SerializeToString).
+        /// </summary>
+        ItemDropped = 15,
+
+        /// <summary>
+        /// Beide Richtungen: Zustand einer Feuerstelle (Roadmap 3.4). Inhalt: string Szene, string GUID, bool Lagerfeuer,
+        /// Vector3 Position, Quaternion Drehung, string Feuer-Daten (Fire.Serialize), string Lagerfeuer-Daten (Campfire.Serialize, sonst leer).
+        /// </summary>
+        FireState = 16,
+
+        /// <summary>Beide Richtungen: Tür/Schrank/Schublade geöffnet oder geschlossen (Roadmap 3.5). Inhalt: string Szene, string Kennung, bool offen.</summary>
+        DoorState = 17,
+
+        /// <summary>Beide Richtungen: Schloss-Zustand geändert, z. B. aufgebrochen (Roadmap 3.5). Inhalt: string Szene, string Kennung, int LockState.</summary>
+        LockState = 18,
     }
 }

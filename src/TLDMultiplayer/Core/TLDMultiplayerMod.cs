@@ -28,6 +28,9 @@ namespace TLDMultiplayer.Core
             WeatherSync.Init();
             RestSync.Init();
             ContainerSync.Init();
+            ItemSync.Init();
+            FireSync.Init();
+            DoorSync.Init();
         }
 
         // Wird von MelonLoader nach jedem Szenenwechsel aufgerufen
@@ -47,6 +50,9 @@ namespace TLDMultiplayer.Core
             WeatherSync.Update(Time.unscaledTime);
             RestSync.Update(Time.unscaledTime);
             ContainerSync.Update(Time.unscaledTime);
+            ItemSync.Update(Time.unscaledTime);
+            FireSync.Update(Time.unscaledTime);
+            DoorSync.Update(Time.unscaledTime);
         }
 
         // Für IMGUI-Zeichnungen
