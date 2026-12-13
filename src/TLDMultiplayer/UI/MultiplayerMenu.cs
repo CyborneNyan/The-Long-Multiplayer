@@ -312,11 +312,18 @@ namespace TLDMultiplayer.UI
             _panel = null;
             _pending = null;
             if (panel == null || panel.m_BasicMenu == null) return;
-            panel.m_BasicMenu.SetBackAction(null);
+            // Wie das Spiel bei der Rückkehr aus einem Untermenü: OnMainMenuTop baut und zeigt das Hauptmenü.
+            // (Test 16:14: nur Reset + ConfigureMenu ließ das Menü unsichtbar zurück.)
             panel.m_BasicMenu.Reset();
+            panel.OnMainMenuTop();
+            if (panel.m_BasicMenu.GetItemCount() == 0)
+            {
+                Log.Warning("Multiplayer-Menü: Hauptmenü nach OnMainMenuTop leer, baue es direkt auf");
+                panel.ConfigureMenu();
+                panel.m_BasicMenu.Refresh();
+            }
             _actions.Clear();
-            panel.ConfigureMenu();
-            Log.Debug("Multiplayer-Menü geschlossen, Hauptmenü wiederhergestellt");
+            Log.Debug($"Multiplayer-Menü geschlossen, Hauptmenü wiederhergestellt ({panel.m_BasicMenu.GetItemCount()} Einträge, sichtbar {panel.m_BasicMenu.IsEnabled()})");
         }
     }
 }
