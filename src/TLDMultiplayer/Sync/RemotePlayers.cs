@@ -25,8 +25,12 @@ namespace TLDMultiplayer.Sync
         private sealed class View
         {
             public GameObject Figure;
+            public bool HadFigure;
             public bool Visible;
         }
+
+        // Bis zu diesem Zeitpunkt keine Figuren erzeugen (eigener Szenenwechsel läuft noch)
+        private static float _settleUntil = float.NegativeInfinity;
 
         private static readonly Dictionary<ulong, View> _views = new Dictionary<ulong, View>();
         private static bool _registered;
@@ -45,11 +49,16 @@ namespace TLDMultiplayer.Sync
         {
             try
             {
-                string localScene = GetLocalScene();
+                float now = Time.unscaledTime;
+                string localScene = PlayerSync.LocalScene;
+                bool localSettled = localScene != null
+                    && now - PlayerSync.LocalSceneChangedAt >= Config.SceneSettleSeconds
+                    && now >= _settleUntil;
+
                 foreach (ulong id in PeerConnections.GetConnected())
                 {
                     PlayerSync.RemoteState state = PlayerSync.GetRemote(id);
-                    bool show = state != null && localScene != null && state.Scene == localScene;
+                    bool show = localSettled && IsShowable(state, localScene, now);
 
                     if (!_views.TryGetValue(id, out View view))
                     {
@@ -58,10 +67,23 @@ namespace TLDMultiplayer.Sync
                         _views[id] = view;
                     }
 
+                    // Hat Unity die Figur zerstört, wird gerade eine Szene entladen: erst abwarten, dann neu erzeugen
+                    if (view.HadFigure && view.Figure == null)
+                    {
+                        view.HadFigure = false;
+                        view.Visible = false;
+                        _settleUntil = now + Config.SceneSettleSeconds;
+                        Log.Debug($"RemotePlayers: Figur von {id} durch Szenenwechsel entfernt, warte {Config.SceneSettleSeconds} s");
+                        continue;
+                    }
+
                     if (show)
                     {
-                        // Nach einem Szenenwechsel hat Unity die Figur zerstört: neu erzeugen
-                        if (view.Figure == null) view.Figure = CreateFigure(id);
+                        if (view.Figure == null)
+                        {
+                            view.Figure = CreateFigure(id);
+                            view.HadFigure = true;
+                        }
                         // Geglättet und leicht verzögert anzeigen (Roadmap 2.3)
                         state.Sample(Time.unscaledTime - Config.InterpolationDelay, out Vector3 position, out float yaw);
                         // Kapsel-Mitte liegt auf halber Höhe über den Füßen
@@ -73,7 +95,7 @@ namespace TLDMultiplayer.Sync
                     {
                         view.Visible = show;
                         if (view.Figure != null) view.Figure.SetActive(show);
-                        Log.Debug($"RemotePlayers: Figur von {id} {(show ? "eingeblendet" : "ausgeblendet")}");
+                        Log.Debug($"RemotePlayers: Figur von {id} {(show ? "eingeblendet" : "ausgeblendet")} ({DescribeLocation(id)})");
                     }
                 }
             }
@@ -155,11 +177,27 @@ namespace TLDMultiplayer.Sync
             return figure;
         }
 
-        private static string GetLocalScene()
+        /// <summary>Mitspieler sichtbar? Im Spiel, in derselben Szene und Position nicht zu alt.</summary>
+        private static bool IsShowable(PlayerSync.RemoteState state, string localScene, float now)
         {
-            if (GameManager.IsMainMenuActive() || GameManager.IsEmptySceneActive()) return null;
-            if (GameManager.GetPlayerTransform() == null) return null;
-            return GameManager.m_ActiveScene;
+            return state != null
+                && state.InGame
+                && state.Scene == localScene
+                && now - state.ReceivedAt <= Config.RemoteHideAfterSeconds;
+        }
+
+        /// <summary>Wo ist der Mitspieler, aus Sicht des eigenen Spielers? (für F8-Fenster und Log)</summary>
+        public static string DescribeLocation(ulong steamId)
+        {
+            PlayerSync.RemoteState state = PlayerSync.GetRemote(steamId);
+            if (state == null) return "noch keine Daten";
+            float silent = Time.unscaledTime - state.ReceivedAt;
+            if (silent > Config.RemoteHideAfterSeconds) return $"seit {silent:F0} s keine Daten";
+            if (!state.InGame) return "nicht im Spiel";
+            string local = PlayerSync.LocalScene;
+            if (local == null) return $"in {state.Scene} (du bist nicht im Spiel)";
+            if (state.Scene != local) return $"in anderer Szene: {state.Scene}";
+            return $"in deiner Szene, {PlayerSync.Format(state.Position)}";
         }
     }
 }

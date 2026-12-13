@@ -28,6 +28,7 @@ namespace TLDMultiplayer.Network.Messages
         /// <summary>
         /// Zustand des eigenen Spielers, schnell gesendet (Config.PlayerSendRate).
         /// Inhalt: uint laufende Nummer, string Szene, Vector3 Position, float Drehung links/rechts (Grad), float Blick hoch/runter (Grad).
+        /// Leere Szene = „nicht im Spiel“ (Hauptmenü, Laden), dann alle Config.NotInGameSendSeconds gesendet; übrige Werte 0.
         /// </summary>
         PlayerState = 6,
     }

@@ -30,6 +30,9 @@ namespace TLDMultiplayer.Sync
         /// <summary>Zuletzt empfangener Zustand eines Mitspielers.</summary>
         public sealed class RemoteState
         {
+            /// <summary>false = Mitspieler ist im Hauptmenü oder lädt (leere Szene empfangen).</summary>
+            public bool InGame;
+
             /// <summary>Letzte Positionen, älteste zuerst.</summary>
             public readonly List<Snapshot> Snapshots = new List<Snapshot>();
 
@@ -81,6 +84,11 @@ namespace TLDMultiplayer.Sync
         private static bool _registered;
         private static bool _readErrorLogged;
 
+        /// <summary>Eigene Szene (null = nicht im Spiel). Wird in Update jeden Frame neu gelesen.</summary>
+        public static string LocalScene { get; private set; }
+        /// <summary>Zeitpunkt des letzten eigenen Szenenwechsels (Unity-Zeit).</summary>
+        public static float LocalSceneChangedAt { get; private set; } = float.NegativeInfinity;
+
         public static void Init()
         {
             if (_registered) return;
@@ -95,14 +103,31 @@ namespace TLDMultiplayer.Sync
         /// <summary>Jeden Frame aufrufen. Sendet im Takt von Config.PlayerSendRate.</summary>
         public static void Update(float now)
         {
+            bool inGame = TryReadLocal(out string scene, out Vector3 position, out float yaw, out float pitch);
+            string localScene = inGame ? scene : null;
+            if (localScene != LocalScene)
+            {
+                Log.Debug($"PlayerSync: eigene Szene {LocalScene ?? "(nicht im Spiel)"} → {localScene ?? "(nicht im Spiel)"}");
+                LocalScene = localScene;
+                LocalSceneChangedAt = now;
+            }
+
+            // Im Spiel PlayerSendRate mal pro Sekunde, sonst „nicht im Spiel“ alle NotInGameSendSeconds
             float rate = Config.PlayerSendRate;
-            if (rate <= 0f || now - _lastSent < 1f / rate) return;
+            float interval = inGame ? (rate > 0f ? 1f / rate : float.PositiveInfinity) : Config.NotInGameSendSeconds;
+            if (now - _lastSent < interval) return;
 
             List<ulong> peers = PeerConnections.GetConnected();
             if (peers.Count == 0) return;
-
-            if (!TryReadLocal(out string scene, out Vector3 position, out float yaw, out float pitch)) return;
             _lastSent = now;
+
+            if (!inGame)
+            {
+                scene = string.Empty;
+                position = default;
+                yaw = 0f;
+                pitch = 0f;
+            }
 
             byte[] data = new MessageWriter(MessageId.PlayerState)
                 .WriteUInt(++_sequence)
@@ -160,16 +185,28 @@ namespace TLDMultiplayer.Sync
             {
                 state = new RemoteState();
                 _remote[sender] = state;
-                Log.Info($"PlayerSync: erster Spielerzustand von {sender} (Szene {scene})");
+                Log.Info($"PlayerSync: erster Spielerzustand von {NetworkSession.GetName(sender)} ({SceneText(scene)})");
             }
             else if (!IsNewer(sequence, state.Sequence))
             {
                 return; // verspätetes altes Paket
             }
 
+            bool inGame = !string.IsNullOrEmpty(scene);
             bool sceneChanged = state.Scene != null && state.Scene != scene;
             if (sceneChanged)
-                Log.Info($"PlayerSync: {sender} wechselt Szene {state.Scene} → {scene}");
+                Log.Info($"PlayerSync: {NetworkSession.GetName(sender)} ist jetzt {SceneText(scene)} (du: {LocalScene ?? "nicht im Spiel"})");
+            state.InGame = inGame;
+
+            if (!inGame)
+            {
+                // Hauptmenü oder Laden: keine Position, alte verwerfen
+                state.Snapshots.Clear();
+                state.Sequence = sequence;
+                state.Scene = scene;
+                state.ReceivedAt = Time.unscaledTime;
+                return;
+            }
 
             // Szenenwechsel oder großer Sprung: nicht gleiten, sondern direkt umsetzen
             if (sceneChanged || (state.Snapshots.Count > 0 &&
@@ -201,5 +238,7 @@ namespace TLDMultiplayer.Sync
         private static float NormalizeAngle(float angle) => angle > 180f ? angle - 360f : angle;
 
         public static string Format(Vector3 v) => $"{v.x:F0} / {v.y:F0} / {v.z:F0}";
+
+        private static string SceneText(string scene) => string.IsNullOrEmpty(scene) ? "nicht im Spiel" : $"in {scene}";
     }
 }

@@ -1,6 +1,6 @@
 # Netzwerkprotokoll (Roadmap 1.3)
 
-Stand: 2026-12-13, Mod-Version 0.0.1, Protokoll-Version 3 (`Core\ModInfo.cs`).
+Stand: 2026-12-13, Mod-Version 0.0.1, Protokoll-Version 4 (`Core\ModInfo.cs`).
 
 ## Aufbau einer Nachricht
 
@@ -43,7 +43,8 @@ MessageRouter.Register(MessageId.Xyz, (sender, reader) => { … reader.ReadFloat
 
 `PlayerState` (ID 6), schnell gesendet, `PlayerSendRate` mal pro Sekunde (Standard 10) an alle verbundenen Spieler, nur wenn man im Spiel ist (nicht Hauptmenü/Laden).
 Inhalt: `uint` laufende Nummer, `string` Szene, `Vector3` Position, `float` Drehung (Grad), `float` Blick hoch/runter (Grad, −90 … 90).
-Empfänger verwerfen Pakete mit älterer laufender Nummer. Etwa 40 Bytes + Szenenname pro Paket.
+Empfänger verwerfen Pakete mit älterer laufender Nummer.
+Seit Protokoll 4 (Roadmap 2.4): Im Hauptmenü oder beim Laden wird alle `NotInGameSendSeconds` (1 s) ein `PlayerState` mit **leerer Szene** gesendet (= „nicht im Spiel“, übrige Werte 0). Die Figur wird dann ausgeblendet. Etwa 40 Bytes + Szenenname pro Paket.
 
 ## Verbindungsabbrüche (Roadmap 1.5)
 

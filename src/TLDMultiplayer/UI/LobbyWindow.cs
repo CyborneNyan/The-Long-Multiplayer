@@ -97,10 +97,9 @@ namespace TLDMultiplayer.UI
                     lines.Add(y => GUI.Label(Row(y), $"  {player.Name}{tags}{conn}"));
                     if (!player.IsLocal && player.Connected)
                     {
-                        // Kontrollanzeige für 2.1: zuletzt empfangene Szene und Position
-                        PlayerSync.RemoteState rs = PlayerSync.GetRemote(player.SteamId);
-                        string pos = rs == null ? "noch keine Position" : $"Szene {rs.Scene}, {PlayerSync.Format(rs.Position)}";
-                        lines.Add(y => GUI.Label(Row(y), $"      {pos}"));
+                        // Wo ist der Mitspieler? (2.4)
+                        string where = RemotePlayers.DescribeLocation(player.SteamId);
+                        lines.Add(y => GUI.Label(Row(y), $"      {where}"));
                     }
                 }
             }

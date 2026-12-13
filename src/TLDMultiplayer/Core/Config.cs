@@ -29,6 +29,9 @@ namespace TLDMultiplayer.Core
         private static MelonPreferences_Entry<bool> _showNameTags;
         private static MelonPreferences_Entry<float> _interpolationDelay;
         private static MelonPreferences_Entry<float> _teleportDistance;
+        private static MelonPreferences_Entry<float> _notInGameSendSeconds;
+        private static MelonPreferences_Entry<float> _remoteHideAfterSeconds;
+        private static MelonPreferences_Entry<float> _sceneSettleSeconds;
 
         /// <summary>Zusätzliche Debug-Ausgaben im Log (Log.Debug). Standard: aus.</summary>
         public static bool DebugLogging => _debugLogging != null && _debugLogging.Value;
@@ -81,6 +84,15 @@ namespace TLDMultiplayer.Core
         /// <summary>Springt ein Mitspieler weiter als so viele Meter, wird die Figur direkt umgesetzt statt zu gleiten.</summary>
         public static float TeleportDistance => _teleportDistance?.Value ?? 10f;
 
+        /// <summary>Abstand (Sekunden), in dem „nicht im Spiel“ gesendet wird (Hauptmenü, Laden).</summary>
+        public static float NotInGameSendSeconds => _notInGameSendSeconds?.Value ?? 1f;
+
+        /// <summary>Kommt so lange (Sekunden) keine Position eines Mitspielers, wird seine Figur ausgeblendet.</summary>
+        public static float RemoteHideAfterSeconds => _remoteHideAfterSeconds?.Value ?? 2f;
+
+        /// <summary>Wartezeit (Sekunden) nach dem eigenen Szenenwechsel, bevor Mitspieler-Figuren erzeugt werden.</summary>
+        public static float SceneSettleSeconds => _sceneSettleSeconds?.Value ?? 1f;
+
         /// <summary>Einmal beim Start der Mod aufrufen, bevor Einstellungen gelesen werden.</summary>
         public static void Init()
         {
@@ -120,6 +132,12 @@ namespace TLDMultiplayer.Core
                 "Verzögerung in Sekunden, mit der Mitspieler geglättet angezeigt werden");
             _teleportDistance = _category.CreateEntry("TeleportDistance", 10f, "Teleport ab (m)",
                 "Ab dieser Sprungweite in Metern wird die Figur direkt umgesetzt");
+            _notInGameSendSeconds = _category.CreateEntry("NotInGameSendSeconds", 1f, "„Nicht im Spiel“ senden (s)",
+                "Abstand in Sekunden, in dem im Hauptmenü oder beim Laden „nicht im Spiel“ gesendet wird");
+            _remoteHideAfterSeconds = _category.CreateEntry("RemoteHideAfterSeconds", 2f, "Figur ausblenden nach (s)",
+                "Sekunden ohne Position, nach denen die Figur eines Mitspielers ausgeblendet wird");
+            _sceneSettleSeconds = _category.CreateEntry("SceneSettleSeconds", 1f, "Wartezeit nach Szenenwechsel (s)",
+                "Sekunden nach dem eigenen Szenenwechsel, bevor Mitspieler-Figuren erzeugt werden");
 
             // Datei sofort schreiben, damit die Einträge in MelonPreferences.cfg sichtbar sind
             _category.SaveToFile(false);
