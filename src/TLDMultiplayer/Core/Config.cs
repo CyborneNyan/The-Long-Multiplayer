@@ -14,6 +14,7 @@ namespace TLDMultiplayer.Core
         private static MelonPreferences_Category _category;
         private static MelonPreferences_Entry<bool> _debugLogging;
         private static MelonPreferences_Entry<string> _lobbyWindowKey;
+        private static MelonPreferences_Entry<bool> _debugWindow;
         private static MelonPreferences_Entry<int> _maxPlayers;
         private static MelonPreferences_Entry<int> _p2pChannel;
         private static MelonPreferences_Entry<float> _lobbyPollSeconds;
@@ -55,6 +56,9 @@ namespace TLDMultiplayer.Core
 
         /// <summary>Taste zum Öffnen/Schließen des Lobby-Fensters (Name aus UnityEngine.KeyCode, z. B. F6).</summary>
         public static string LobbyWindowKey => _lobbyWindowKey?.Value ?? "F6";
+
+        /// <summary>Roadmap 1.10: Lobby-Fenster (F6) nur zur Fehlersuche. Standard: aus, die Taste tut dann nichts.</summary>
+        public static bool DebugWindow => _debugWindow != null && _debugWindow.Value;
 
         /// <summary>Maximale Spielerzahl einer Lobby (inklusive Host).</summary>
         public static int MaxPlayers => _maxPlayers?.Value ?? 2;
@@ -166,6 +170,8 @@ namespace TLDMultiplayer.Core
                 "Zusätzliche Debug-Ausgaben im MelonLoader-Log (true = an, false = aus)");
             _lobbyWindowKey = _category.CreateEntry("LobbyWindowKey", "F6", "Taste Lobby-Fenster",
                 "Taste zum Öffnen/Schließen des Lobby-Fensters (Unity-KeyCode-Name, z. B. F6)");
+            _debugWindow = _category.CreateEntry("DebugWindow", false, "Lobby-Fenster (Fehlersuche)",
+                "Lobby-Fenster per Taste (LobbyWindowKey) öffnen, nur zur Fehlersuche (true = an, false = aus). Normal: Multiplayer im Haupt- und Pausenmenü");
             _maxPlayers = _category.CreateEntry("MaxPlayers", 2, "Maximale Spieler",
                 "Maximale Spielerzahl einer Lobby inklusive Host");
             _p2pChannel = _category.CreateEntry("P2PChannel", 0, "P2P-Kanal",

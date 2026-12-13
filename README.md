@@ -10,7 +10,7 @@ Arbeitstitel: `TLDMultiplayer`. Der endgültige Name ist noch offen.
 
 | Funktion | Stand |
 |---|---|
-| Steam-Lobby: hosten und Freunden beitreten (Fenster auf **F6**) | ✅ getestet |
+| Steam-Lobby: hosten und Freunden beitreten (Hauptmenü → *Multiplayer*) | ✅ getestet |
 | Mitspieler sehen: Position, Blickrichtung, Namensschild | ✅ getestet |
 | Uhrzeit und Wetter kommen vom Host | ✅ getestet |
 | Gemeinsam schlafen bzw. Zeit vergehen lassen | ✅ getestet |
@@ -44,7 +44,10 @@ Die Schritt-für-Schritt-Anleitung steht in [docs/Installation-fuer-Freunde.md](
 2. MelonLoader in den Spielordner entpacken und das Spiel einmal starten.
    - Unter Windows 11: Erscheint beim Start kein schwarzes Konsolenfenster, `version.dll` in `winhttp.dll` umbenennen.
 3. `TLDMultiplayer.dll` in den Ordner `Mods` im Spielordner legen.
-4. Im Spiel öffnet **F6** das Multiplayer-Fenster. Einer klickt auf *Hosten*, der andere auf *Beitreten*.
+4. Im Hauptmenü auf **Multiplayer** gehen. Einer wählt *Hosten*, der andere *Beitreten* und dann den Host. Danach wählt jeder seinen Spielstand.
+5. Im Spiel zeigt das Pausenmenü (Esc) unter **Multiplayer** Status und Spieler, dort kann man die Sitzung auch verlassen.
+
+Das alte Lobby-Fenster (**F6**) gibt es nur noch zur Fehlersuche: in `UserData\MelonPreferences.cfg` unter `[TLDMultiplayer]` `DebugWindow = true` setzen.
 
 **Tipp:** Stellt im Spiel *Randloses Fenster* statt Vollbild ein, wenn ihr zwischendurch das Fenster wechselt.
 
@@ -78,7 +81,7 @@ src/TLDMultiplayer/
 ├─ Network/   Steam-Lobby, P2P, Nachrichten (Network/Messages)
 ├─ Sync/      Synchronisation je Thema (Spieler, Zeit, Wetter, Schlaf, Container, Gegenstände, Feuer, Türen)
 ├─ Patches/   Harmony-Patches
-└─ UI/        Lobby-Fenster
+└─ UI/        Menüs (Haupt- und Pausenmenü), Lobby-Fenster zur Fehlersuche
 docs/         Netzwerkprotokoll, Erkenntnisse über Spielklassen, Anleitungen
 tests/        Simulationstests ohne Spiel
 ```

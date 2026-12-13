@@ -48,11 +48,13 @@ Spiel starten. Im schwarzen Fenster bzw. in `MelonLoader\Latest.log` muss stehen
 ## Zusammen spielen
 
 1. Beide starten das Spiel bis ins Hauptmenü.
-2. **F6** öffnet bzw. schließt das Multiplayer-Fenster.
-3. **Host:** Auf *Hosten* klicken.
-4. **Mitspieler:** Nach ein paar Sekunden erscheint der Host unter *Freunde, die hosten*. Dort auf *Beitreten* klicken.
-5. Bei beiden erscheint *verbunden*. Mit *Verlassen* wird die Verbindung getrennt.
-6. Beide laden ihren Survival-Spielstand (Test-Spielstand). Ihr seht euch, sobald ihr in derselben Region seid.
+2. Im Hauptmenü steht über *Beenden* der Eintrag **Multiplayer**.
+3. **Host:** *Multiplayer* → *Hosten*. Sobald die Lobby steht, öffnet sich das Survival-Menü: Spielstand laden (Test-Spielstand).
+4. **Mitspieler:** *Multiplayer* → *Beitreten*. Nach ein paar Sekunden erscheint der Host in der Liste, ihn anklicken. Sobald ihr verbunden seid, öffnet sich das Survival-Menü: eigenen Spielstand laden (Test-Spielstand).
+5. Ihr seht euch, sobald ihr in derselben Region seid.
+6. Im Spiel zeigt das Pausenmenü (Esc) unter **Multiplayer** Status und Spieler. Dort trennt *Verlassen* die Verbindung, danach spielt jeder allein weiter.
+
+Das alte Lobby-Fenster auf **F6** ist nur noch zur Fehlersuche da und normalerweise aus. Einschalten: in `UserData\MelonPreferences.cfg` im Spielordner unter `[TLDMultiplayer]` `DebugWindow = true` setzen (die Datei entsteht nach dem ersten Start mit der Mod).
 
 **Was synchron ist:**
 

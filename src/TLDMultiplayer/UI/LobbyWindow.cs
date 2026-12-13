@@ -9,7 +9,8 @@ using UnityEngine;
 namespace TLDMultiplayer.UI
 {
     /// <summary>
-    /// Einfaches Lobby-Fenster (Unity IMGUI), öffnen/schließen mit der Taste aus der Konfiguration (Standard F6).
+    /// Einfaches Lobby-Fenster (Unity IMGUI), nur zur Fehlersuche (Roadmap 1.10): öffnen/schließen mit der Taste aus der
+    /// Konfiguration (Standard F6), wenn DebugWindow an ist.
     /// Zeigt Status, Hosten, hostende Freunde mit Beitreten, Spielerliste und Verlassen.
     /// </summary>
     public static class LobbyWindow
@@ -28,9 +29,12 @@ namespace TLDMultiplayer.UI
         private static bool _prevCursorVisible;
         private static CursorLockMode _prevCursorLock;
 
-        /// <summary>Jeden Frame aufrufen (Tastenabfrage).</summary>
+        /// <summary>Jeden Frame aufrufen (Tastenabfrage). Die Taste wirkt nur mit DebugWindow = true (Roadmap 1.10);
+        /// Open() als Notlösung aus dem Multiplayer-Menü geht immer.</summary>
         public static void Update()
         {
+            // Ohne DebugWindow nur schließen (falls die Notlösung das Fenster geöffnet hat), nie öffnen
+            if (!Config.DebugWindow && !_open) return;
             KeyCode key = GetToggleKey();
             if (key != KeyCode.None && Input.GetKeyDown(key)) Toggle();
         }
