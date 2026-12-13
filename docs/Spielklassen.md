@@ -26,14 +26,15 @@ Weitere, noch nicht genutzt, aber für später interessant:
 
 - `GameManager.GetTimeOfDayComponent()` → `Il2Cpp.TimeOfDay`: `GetDayNumber()`, `GetNormalizedTime()` (0 … 1, 0,5 = Mittag), `SetNormalizedTime(float)`, außerdem `GetHour()`, `GetMinutes()`, `SetTODLocked(...)`, `Accelerate(...)`.
 - `GameManager.GetUniStorm()` → `Il2Cpp.UniStormWeatherSystem`: `SetDayNumber(int)`, `SetNormalizedTime(float)`, `GetElapsedHours()`/`SetElapsedHours(...)`.
-- Noch im Spiel zu bestätigen: ob `SetNormalizedTime` Himmel, Licht und Uhr sofort richtig anpasst.
+- Bestätigt (Test 2026-12-13): `TimeOfDay.SetNormalizedTime` passt Uhrzeit, Licht und Sonnenstand sofort an.
 
 ## Wetter (2.6)
 
 - `GameManager.GetWeatherComponent()` → `Il2Cpp.Weather`: `GetWeatherStage()` (Enum `Il2Cpp.WeatherStage`, z. B. `Clear`, `LightSnow`, `Blizzard`, `Undefined`), `IsBlizzard()`, `GetCurrentTemperature()` usw.
 - `GameManager.GetWeatherTransitionComponent()` → `Il2Cpp.WeatherTransition`: `ForceUnmanagedWeatherStage(WeatherStage, float)` (Stufe erzwingen, zweiter Wert vermutlich Übergangszeit), `ActivateWeatherSetImmediate(WeatherStage)`, `IsLocked()`.
 - Region: `GameManager.m_LastOutdoorSceneSet` (Typ `Il2CppTLD.Scenes.SceneSet`), genutzt wird `.name`. Noch im Spiel zu bestätigen, welcher Name dort steht.
-- Noch zu bestätigen: ob `ForceUnmanagedWeatherStage(WeatherStage.Undefined, …)` das erzwungene Wetter wieder aufhebt.
+- Bestätigt (Test 2026-12-13): `ForceUnmanagedWeatherStage(LightFog, 10)` wird beim Client sichtbar übernommen. `m_LastOutdoorSceneSet.name` liefert z. B. `LakeRegion`.
+- Noch zu bestätigen: ob `ForceUnmanagedWeatherStage(WeatherStage.Undefined, …)` das erzwungene Wetter wirklich aufhebt (Aufruf läuft ohne Fehler, Wirkung nicht beobachtet).
 
 ## Eigene Objekte in der Spielwelt (2.2)
 
