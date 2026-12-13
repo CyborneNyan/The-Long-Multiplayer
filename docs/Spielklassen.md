@@ -53,6 +53,26 @@ Weitere, noch nicht genutzt, aber für später interessant:
 - `ObjectGuid.GetGuidFromGameObject(GameObject)` → `string` (feste Kennung eines Objekts im Spielstand).
 - Noch im Spiel zu bestätigen: ob die GUID eines Containers in verschiedenen Spielständen gleich ist und ob das Spiel `MarkAsInspected` auch beim Laden aufruft.
 
+## Items (3.3)
+
+- `Inventory.AddGear(GearItem gi, bool enableNotificationFlag)`: Gegenstand kommt ins Inventar (gepatcht, Prefix). `GearItem.m_InPlayerInventory` (bool).
+- `GearItem.Drop(int numUnits, bool playSound, bool stickToFeet, bool force)` → abgelegter `GearItem` (gepatcht, Postfix).
+- `GearItem.SerializeToString()`, `GearItem.InstantiateAndDeserializeGearItem(string prefabName, string serialized, Transform parent, bool applyPositioningFix, Action<GearItem>)` (statisch), `ForceGUIDSetup()`, `CurrentHP` (float).
+- `GearManager.DestroyGearObject(GearItem)` (statisch), `PlayerManager.InstantiateItemAtLocation(string, int, Vector3, bool)`.
+- GUID-Suche: `Il2CppTLD.PDID.PdidTable.GetGameObject(string)` (statisch). GUID setzen: `ObjectGuid.MaybeAttachObjectGuidAddOrReplace(GameObject, string)`; lesen: `ObjectGuid.MaybeGetGuidFromGameObject(GameObject)`.
+
+## Feuer (3.4)
+
+- `FireManager.m_Fires` (statische Liste aller Feuer), `FireManager.FindFireByGuid(string)` (statisch), `GameManager.GetFireManagerComponent().InstantiateCampFire()` → `Fire`.
+- `Fire`: `GetFireState()` (`FireState`), `GetRemainingLifeTimeSeconds()`, `Serialize()`/`Deserialize(string)`, `m_Campfire`, `TurnOn(FuelSourceItem, bool)`, `TurnOff()`, `ForceBurnTimeInMinutes(float)`, `AddFuel(GearItem, bool)`, `StartFireLit()`.
+- `Campfire`: `Serialize()`/`Deserialize(string)`, `ActiveCampfires` (statisch).
+- Noch im Spiel zu bestätigen: ob `Fire.Deserialize` ein Feuer sichtbar an-/ausschaltet und ob das erzeugte Lagerfeuer richtig steht.
+
+## Türen und Schlösser (3.5)
+
+- `OpenClose`: `Open(bool isImmediate, bool fromLink)`, `Close(bool, bool)` (gepatcht, Postfix), `IsOpen()`, `PlayAnimationsImmediate(bool)`.
+- `Lock`: `SetLockState(LockState)` (gepatcht), `m_LockState`, `IsLocked()`.
+
 ## Eigene Objekte in der Spielwelt (2.2)
 
 - Platzhalter-Figur: `GameObject.CreatePrimitive(PrimitiveType.Capsule)`, Collider entfernt. Unity zerstört sie bei einem Szenenwechsel, `Sync\RemotePlayers.cs` erzeugt sie dann neu.
