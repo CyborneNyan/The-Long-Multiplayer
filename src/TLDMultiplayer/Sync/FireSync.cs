@@ -9,6 +9,8 @@ using Fire = Il2Cpp.Fire;
 using FireManager = Il2Cpp.FireManager;
 using FireState = Il2Cpp.FireState;
 using GameManager = Il2Cpp.GameManager;
+using GearItem = Il2Cpp.GearItem;
+using GearManager = Il2Cpp.GearManager;
 using ObjectGuid = Il2Cpp.ObjectGuid;
 
 namespace TLDMultiplayer.Sync
@@ -18,8 +20,11 @@ namespace TLDMultiplayer.Sync
     /// Statt viele Spielmethoden zu patchen, prüft die Mod im Takt von Config.FireSyncSeconds alle Feuerstellen der Szene
     /// (FireManager.m_Fires): Ändert sich der Zustand (an/aus/Glut), steigt die Restbrenndauer (nachgelegt)
     /// oder kommt eine neue Feuerstelle dazu (Lagerfeuer gebaut), wird der Stand als Spielstand-Daten (Fire.Serialize) gesendet.
-    /// Der Mitspieler übernimmt ihn mit Fire.Deserialize und schaltet das Feuer aktiv an (FireStateSet + ForceBurnTimeInMinutes)
-    /// bzw. aus (TurnOff), denn Deserialize allein zündet nicht an (Test 2026-12-13).
+    /// Der Mitspieler zündet das Feuer an wie das Spiel selbst: mit einem kurz erzeugten Brennstoff über Fire.TurnOn,
+    /// danach wird die Brenndauer über m_MaxOnTODSeconds auf die Restdauer gesetzt. (Fire.Deserialize und
+    /// FireStateSet/ForceBurnTimeInMinutes ergaben im Test 2026-12-13 kein sichtbares Feuer und Restdauer 0.)
+    /// „Aus“ wird nicht gesendet: Feuer gehen in TLD nur durch Abbrennen aus, das passiert bei beiden selbst.
+    /// So kann ein missglücktes Übernehmen nie das echte Feuer des anderen ausmachen. „Ausgeblasen“ (Wind) wird gesendet.
     /// Zwischenstände beim Anzünden (Starting_*) werden nicht gesendet, sonst pendeln sie hin und her.
     /// Fehlt ein Lagerfeuer, wird es erzeugt (FireManager.InstantiateCampFire).
     /// Spielklassen siehe docs\Spielklassen.md.
@@ -86,7 +91,8 @@ namespace TLDMultiplayer.Sync
                 else if (now.State != before.State) reason = $"{before.State} → {now.State}";
                 else if (now.Remaining > before.Remaining + Config.FireFuelThresholdSeconds) reason = $"nachgelegt (+{(now.Remaining - before.Remaining) / 60f:F0} min)";
                 if (reason == null) continue;
-                if (!IsSteady(now.State)) continue; // Zwischenstand beim Anzünden: erst den Endzustand senden
+                // Zwischenstände beim Anzünden nicht senden, „Aus“ auch nicht (nur neue Lagerfeuer dürfen aus sein)
+                if (!IsSendable(now.State) && !(isNew && now.State == FireState.Off)) continue;
 
                 Send(fire, guid, scene, reason);
             }
@@ -138,8 +144,28 @@ namespace TLDMultiplayer.Sync
         }
 
         /// <summary>Endzustände, die gesendet werden (nicht die Zwischenstände Starting_* beim Anzünden).</summary>
-        private static bool IsSteady(FireState state) =>
-            state == FireState.Off || state == FireState.FullBurn || state == FireState.Blownout;
+        private static bool IsSendable(FireState state) => state == FireState.FullBurn || state == FireState.Blownout;
+
+        /// <summary>Feuer anzünden wie das Spiel: kurz einen Brennstoff erzeugen, Fire.TurnOn, Brennstoff wieder entfernen.</summary>
+        private static bool LightWithFuel(Fire fire)
+        {
+            GearItem fuel = GearItem.InstantiateGearItem(Config.FireLightFuelPrefab);
+            if (fuel == null || fuel.m_FuelSourceItem == null)
+            {
+                Log.Warning($"FireSync: Brennstoff '{Config.FireLightFuelPrefab}' zum Anzünden nicht verfügbar");
+                if (fuel != null) GearManager.DestroyGearObject(fuel);
+                return false;
+            }
+            try
+            {
+                fire.TurnOn(fuel.m_FuelSourceItem, false);
+            }
+            finally
+            {
+                GearManager.DestroyGearObject(fuel);
+            }
+            return true;
+        }
 
         private static ApplyResult Apply(MessageReader reader)
         {
@@ -172,15 +198,14 @@ namespace TLDMultiplayer.Sync
 
             FireState before = fire.GetFireState();
             if (isCampfire && fire.m_Campfire != null && campfireData.Length > 0) fire.m_Campfire.Deserialize(campfireData);
-            if (fireData.Length > 0) fire.Deserialize(fireData);
+            // fireData (Fire.Serialize) wird nicht mehr angewendet, siehe Klassenbeschreibung
 
-            // Deserialize allein zündet nicht an: Zielzustand aktiv herstellen
             if (target == FireState.FullBurn)
             {
-                if (fire.GetFireState() != FireState.FullBurn) fire.FireStateSet(FireState.FullBurn);
-                fire.ForceBurnTimeInMinutes(remaining / 60f);
+                if (fire.GetFireState() != FireState.FullBurn && !LightWithFuel(fire)) return ApplyResult.Done;
+                fire.m_MaxOnTODSeconds = fire.m_ElapsedOnTODSeconds + remaining;
             }
-            else if (fire.GetFireState() != FireState.Off && fire.GetFireState() != FireState.Blownout)
+            else if (target == FireState.Blownout && fire.GetFireState() == FireState.FullBurn)
             {
                 fire.TurnOff();
             }

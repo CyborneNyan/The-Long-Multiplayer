@@ -40,6 +40,8 @@ namespace TLDMultiplayer.Core
         private static MelonPreferences_Entry<float> _restStartTimeoutSeconds;
         private static MelonPreferences_Entry<float> _containerCheckSeconds;
         private static MelonPreferences_Entry<float> _fireSyncSeconds;
+        private static MelonPreferences_Entry<float> _itemPlacementWatchSeconds;
+        private static MelonPreferences_Entry<string> _fireLightFuelPrefab;
         private static MelonPreferences_Entry<float> _fireFuelThresholdSeconds;
 
         /// <summary>Zusätzliche Debug-Ausgaben im Log (Log.Debug). Standard: aus.</summary>
@@ -123,6 +125,12 @@ namespace TLDMultiplayer.Core
         /// <summary>Abstand, in dem noch nicht angewendete durchsuchte Container der eigenen Szene gesucht werden.</summary>
         public static float ContainerCheckSeconds => _containerCheckSeconds?.Value ?? 1f;
 
+        /// <summary>So lange nach dem Ablegen wird geprüft, ob der Gegenstand noch platziert (verschoben) wird.</summary>
+        public static float ItemPlacementWatchSeconds => _itemPlacementWatchSeconds?.Value ?? 15f;
+
+        /// <summary>Brennstoff, mit dem die Mod ein Feuer des Mitspielers bei sich anzündet (wird sofort wieder entfernt).</summary>
+        public static string FireLightFuelPrefab => _fireLightFuelPrefab?.Value ?? "GEAR_Softwood";
+
         /// <summary>Abstand, in dem die Feuerstellen der eigenen Szene auf Änderungen geprüft werden.</summary>
         public static float FireSyncSeconds => _fireSyncSeconds?.Value ?? 1f;
 
@@ -188,6 +196,10 @@ namespace TLDMultiplayer.Core
                 "Sekunden, nach denen ein nicht begonnenes gemeinsames Schlafen/Warten als gescheitert gilt");
             _containerCheckSeconds = _category.CreateEntry("ContainerCheckSeconds", 1f, "Container-Prüfung (s)",
                 "Abstand, in dem vom Mitspieler durchsuchte Container in der eigenen Szene gesucht und geleert werden");
+            _itemPlacementWatchSeconds = _category.CreateEntry("ItemPlacementWatchSeconds", 15f, "Platzieren beobachten (s)",
+                "So lange nach dem Ablegen wird die Position des Gegenstands beobachtet und bei Änderung erneut gesendet");
+            _fireLightFuelPrefab = _category.CreateEntry("FireLightFuelPrefab", "GEAR_Softwood", "Brennstoff zum Anzünden",
+                "Gegenstand, mit dem ein Feuer des Mitspielers bei dir angezündet wird (nur kurz erzeugt)");
             _fireSyncSeconds = _category.CreateEntry("FireSyncSeconds", 1f, "Feuer-Prüfung (s)",
                 "Abstand, in dem die Feuerstellen der eigenen Szene auf Änderungen geprüft werden");
             _fireFuelThresholdSeconds = _category.CreateEntry("FireFuelThresholdSeconds", 300f, "Nachlegen ab (Spiel-s)",

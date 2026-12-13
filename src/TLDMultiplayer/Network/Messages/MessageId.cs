@@ -64,7 +64,8 @@ namespace TLDMultiplayer.Network.Messages
 
         /// <summary>
         /// Beide Richtungen: Gegenstand abgelegt (Roadmap 3.3). Inhalt: string Szene, string GUID, string Prefab-Name,
-        /// Vector3 Position, Quaternion Drehung, string Spielstand-Daten des Gegenstands (GearItem.SerializeToString).
+        /// Vector3 Position, Quaternion Drehung, int Menge (Stapel), float Zustand (CurrentHP).
+        /// Wird nach dem Platzieren mit der endgültigen Position erneut gesendet.
         /// </summary>
         ItemDropped = 15,
 

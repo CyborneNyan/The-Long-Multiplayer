@@ -169,10 +169,17 @@ namespace TLDMultiplayer.Sync
                 }
 
                 Applying = true;
+                bool wasNotPopulated = container.m_NotPopulated;
                 container.MarkAsInspected();
+                // MarkAsInspected allein reichte im Test nicht (keine Anzeige „durchsucht“), daher die Felder direkt setzen.
+                // Noch nicht befüllte Container würden ihren Inhalt sonst beim Öffnen erst auswürfeln.
+                container.m_Inspected = true;
+                container.m_NotPopulated = false;
+                container.m_RolledSpawnChance = true;
+                if (container.m_GearToInstantiate != null) container.m_GearToInstantiate.Clear();
                 container.DestroyAllGear();
                 entry.Applied = true;
-                Log.Info($"ContainerSync: Container '{container.name}' in {entry.Scene} als durchsucht markiert und geleert (durchsucht von {NetworkSession.GetName(entry.SearchedBy)})");
+                Log.Info($"ContainerSync: Container '{container.name}' in {entry.Scene} als durchsucht markiert und geleert (durchsucht von {NetworkSession.GetName(entry.SearchedBy)}; war befüllt: {!wasNotPopulated}, jetzt durchsucht: {container.IsInspected()}, leer: {container.IsEmpty()})");
             }
             catch (Exception ex)
             {
