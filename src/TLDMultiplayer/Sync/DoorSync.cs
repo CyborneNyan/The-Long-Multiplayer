@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using TLDMultiplayer.Core;
 using TLDMultiplayer.Network;
 using TLDMultiplayer.Network.Messages;
@@ -14,12 +15,19 @@ namespace TLDMultiplayer.Sync
     /// Schränke, Schubladen und Türen (OpenClose) gehen beim Mitspieler mit auf und zu;
     /// Schloss-Änderungen (Lock.SetLockState, z. B. aufgebrochen) werden übernommen.
     /// Kennung über WorldIds (GUID oder Pfad in der Szene); je Objekt gilt der letzte Stand, gemerkt für die Sitzung.
+    /// Erkannt wird durch regelmäßige Prüfung aller OpenClose/Lock der Szene (m_IsOpen, m_LockState), nicht per Patch:
+    /// Die gepatchten Methoden wurden im Test 2026-12-13 nie aufgerufen.
     /// Spielklassen siehe docs\Spielklassen.md.
     /// </summary>
     public static class DoorSync
     {
         private static SessionRecords _records;
         private static bool _registered;
+        private static float _lastPoll = float.NegativeInfinity;
+        private static string _knownScene;
+        // Letzter bekannter Stand je Objekt (Instanz-ID) der aktuellen Szene
+        private static readonly Dictionary<int, bool> _knownOpen = new Dictionary<int, bool>();
+        private static readonly Dictionary<int, LockState> _knownLock = new Dictionary<int, LockState>();
 
         public static void Init()
         {
@@ -30,10 +38,49 @@ namespace TLDMultiplayer.Sync
             MessageRouter.Register(MessageId.LockState, OnReceived);
         }
 
-        public static void Update(float now) => _records?.Update(now);
+        public static void Update(float now)
+        {
+            _records?.Update(now);
+            if (!WorldIds.LocalReady(now) || now - _lastPoll < Config.ContainerCheckSeconds) return;
+            _lastPoll = now;
+            Poll();
+        }
 
-        /// <summary>Aus dem Patch: eigener Spieler hat etwas geöffnet oder geschlossen.</summary>
-        public static void OnLocalOpenClose(OpenClose openClose, bool open)
+        /// <summary>Alle Türen/Schränke/Schlösser der Szene prüfen und Änderungen melden.</summary>
+        private static void Poll()
+        {
+            string scene = PlayerSync.LocalScene;
+            bool baseline = scene != _knownScene; // erste Prüfung in der Szene: nur merken
+            if (baseline)
+            {
+                _knownOpen.Clear();
+                _knownLock.Clear();
+                _knownScene = scene;
+            }
+
+            foreach (OpenClose openClose in UnityEngine.Object.FindObjectsByType<OpenClose>(FindObjectsSortMode.None))
+            {
+                if (openClose == null) continue;
+                int key = openClose.GetInstanceID();
+                bool open = openClose.m_IsOpen;
+                bool known = _knownOpen.TryGetValue(key, out bool before);
+                _knownOpen[key] = open;
+                if (!baseline && known && before != open) OnLocalOpenClose(openClose, open);
+            }
+
+            foreach (Lock lockObject in UnityEngine.Object.FindObjectsByType<Lock>(FindObjectsSortMode.None))
+            {
+                if (lockObject == null) continue;
+                int key = lockObject.GetInstanceID();
+                LockState state = lockObject.m_LockState;
+                bool known = _knownLock.TryGetValue(key, out LockState before);
+                _knownLock[key] = state;
+                if (!baseline && known && before != state) OnLocalLockState(lockObject, state);
+            }
+        }
+
+        /// <summary>Eigener Spieler hat etwas geöffnet oder geschlossen.</summary>
+        private static void OnLocalOpenClose(OpenClose openClose, bool open)
         {
             if (!ShouldReport() || openClose == null) return;
             try
@@ -50,8 +97,8 @@ namespace TLDMultiplayer.Sync
             }
         }
 
-        /// <summary>Aus dem Patch: Schloss-Zustand hat sich geändert.</summary>
-        public static void OnLocalLockState(Lock lockObject, LockState state)
+        /// <summary>Schloss-Zustand hat sich geändert.</summary>
+        private static void OnLocalLockState(Lock lockObject, LockState state)
         {
             if (!ShouldReport() || lockObject == null) return;
             try
@@ -110,6 +157,7 @@ namespace TLDMultiplayer.Sync
                 if (openClose.IsOpen() == open) return ApplyResult.Done;
                 if (open) openClose.Open(false, false);
                 else openClose.Close(false, false);
+                _knownOpen[openClose.GetInstanceID()] = open; // kein Echo
                 Log.Info($"DoorSync: '{openClose.name}' {(open ? "geöffnet" : "geschlossen")} (vom Mitspieler)");
                 return ApplyResult.Done;
             }
@@ -119,6 +167,7 @@ namespace TLDMultiplayer.Sync
             if (lockObject == null) return ApplyResult.NotFound;
             if (lockObject.m_LockState == state) return ApplyResult.Done;
             lockObject.SetLockState(state);
+            _knownLock[lockObject.GetInstanceID()] = lockObject.m_LockState; // kein Echo
             Log.Info($"DoorSync: Schloss '{lockObject.name}' jetzt {state} (vom Mitspieler)");
             return ApplyResult.Done;
         }

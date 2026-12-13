@@ -70,7 +70,8 @@ namespace TLDMultiplayer.Network.Messages
 
         /// <summary>
         /// Beide Richtungen: Zustand einer Feuerstelle (Roadmap 3.4). Inhalt: string Szene, string GUID, bool Lagerfeuer,
-        /// Vector3 Position, Quaternion Drehung, string Feuer-Daten (Fire.Serialize), string Lagerfeuer-Daten (Campfire.Serialize, sonst leer).
+        /// Vector3 Position, Quaternion Drehung, int FireState (nur Off/FullBurn/Blownout), float Restbrenndauer (s),
+        /// string Feuer-Daten (Fire.Serialize), string Lagerfeuer-Daten (Campfire.Serialize, sonst leer).
         /// </summary>
         FireState = 16,
 

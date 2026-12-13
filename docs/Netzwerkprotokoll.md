@@ -1,6 +1,6 @@
 # Netzwerkprotokoll (Roadmap 1.3)
 
-Stand: 2026-12-13, Mod-Version 0.0.1, Protokoll-Version 8 (`Core\ModInfo.cs`).
+Stand: 2026-12-13, Mod-Version 0.0.1, Protokoll-Version 9 (`Core\ModInfo.cs`).
 
 ## Aufbau einer Nachricht
 
@@ -73,7 +73,7 @@ Während des gemeinsamen Schlafens/Wartens wendet der Client keine Uhrzeit-Korre
 Alle zuverlässig, beide Richtungen. Je Objekt gilt der letzte Stand; beide merken sich die Stände der Sitzung (`Sync\SessionRecords.cs`), angewendet wird in der eigenen Szene, sobald sie geladen ist. Der Host schickt beim Verbinden alles Gemerkte, der Client vergisst es beim Trennen.
 - `ItemPickedUp` (14): Szene, GUID → Gegenstand beim anderen entfernen (nicht aus dessen Inventar).
 - `ItemDropped` (15): Szene, GUID, Prefab-Name, Position, Drehung, Spielstand-Daten → Gegenstand mit derselben GUID erzeugen, falls nicht vorhanden.
-- `FireState` (16): Szene, GUID, Lagerfeuer ja/nein, Position, Drehung, `Fire.Serialize`, `Campfire.Serialize` → übernehmen, fehlendes Lagerfeuer erzeugen.
+- `FireState` (16): Szene, GUID, Lagerfeuer ja/nein, Position, Drehung, `int` FireState (nur Off/FullBurn/Blownout), `float` Restbrenndauer (s), `Fire.Serialize`, `Campfire.Serialize` → übernehmen, fehlendes Lagerfeuer erzeugen.
 - `DoorState` (17): Szene, Kennung, offen → öffnen/schließen. `LockState` (18): Szene, Kennung, `LockState` als int.
 - Kennung (`Sync\WorldIds.cs`): GUID des Spiels oder `path:Szene|Wurzel#i/Kind#i/…`.
 

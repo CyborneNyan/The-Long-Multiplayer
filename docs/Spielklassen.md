@@ -48,7 +48,8 @@ Weitere, noch nicht genutzt, aber für später interessant:
 
 ## Container (3.2)
 
-- `Il2Cpp.Container`: `MarkAsInspected()` (beim Durchsuchen, gepatcht in `Patches\ContainerPatches.cs`), `IsInspected()` (bool), Feld `m_Inspected` (bool), `DestroyAllGear()` (leert), `IsEmpty()`, `GetItems`, `BeginContainerOpen`/`BeginContainerClose`.
+- `ContainerManager.m_Containers` (statische Liste). Bestätigt (Test 2026-12-13): Ein Patch auf `MarkAsInspected` greift nicht (vermutlich eingebettet); erkannt wird jetzt über das Feld `m_Inspected` im Takt.
+- `Il2Cpp.Container`: `MarkAsInspected()`, `IsInspected()` (bool), Feld `m_Inspected` (bool), `DestroyAllGear()` (leert), `IsEmpty()`, `GetItems`, `BeginContainerOpen`/`BeginContainerClose`.
 - `ContainerManager.FindContainerByGuid(string)` → `Container`; auch `FindContainerByPosition`.
 - `ObjectGuid.GetGuidFromGameObject(GameObject)` → `string` (feste Kennung eines Objekts im Spielstand).
 - Noch im Spiel zu bestätigen: ob die GUID eines Containers in verschiedenen Spielständen gleich ist und ob das Spiel `MarkAsInspected` auch beim Laden aufruft.
@@ -66,12 +67,15 @@ Weitere, noch nicht genutzt, aber für später interessant:
 - `FireManager.m_Fires` (statische Liste aller Feuer), `FireManager.FindFireByGuid(string)` (statisch), `GameManager.GetFireManagerComponent().InstantiateCampFire()` → `Fire`.
 - `Fire`: `GetFireState()` (`FireState`), `GetRemainingLifeTimeSeconds()`, `Serialize()`/`Deserialize(string)`, `m_Campfire`, `TurnOn(FuelSourceItem, bool)`, `TurnOff()`, `ForceBurnTimeInMinutes(float)`, `AddFuel(GearItem, bool)`, `StartFireLit()`.
 - `Campfire`: `Serialize()`/`Deserialize(string)`, `ActiveCampfires` (statisch).
-- Noch im Spiel zu bestätigen: ob `Fire.Deserialize` ein Feuer sichtbar an-/ausschaltet und ob das erzeugte Lagerfeuer richtig steht.
+- `FireState`: Off, Starting_FireStarterUse, Starting_TinderSmolder, Starting_TinderSmallFlame, Starting_MediumBurn, Starting_FullBurn, FullBurn, Blownout. `LockState`: Locked, Unlocked, Broken.
+- Bestätigt (Test 2026-12-13): `Fire.Deserialize` allein zündet nicht an; beim Anzünden durchläuft das Feuer die Starting_*-Zustände (nicht senden, sonst Pendeln).
+- Noch im Spiel zu bestätigen: ob `FireStateSet(FullBurn)` + `ForceBurnTimeInMinutes` sichtbar anzündet und ob das erzeugte Lagerfeuer richtig steht.
 
 ## Türen und Schlösser (3.5)
 
-- `OpenClose`: `Open(bool isImmediate, bool fromLink)`, `Close(bool, bool)` (gepatcht, Postfix), `IsOpen()`, `PlayAnimationsImmediate(bool)`.
-- `Lock`: `SetLockState(LockState)` (gepatcht), `m_LockState`, `IsLocked()`.
+- `OpenClose`: `Open(bool isImmediate, bool fromLink)`, `Close(bool, bool)`, `IsOpen()`, Feld `m_IsOpen`, `PerformInteraction()`, `PlayAnimationsImmediate(bool)`.
+- `Lock`: `SetLockState(LockState)`, `m_LockState`, `IsLocked()`.
+- Bestätigt (Test 2026-12-13): Patches auf `OpenClose.Open/Close` (zwei Parameter) wurden nie aufgerufen; erkannt wird jetzt über `m_IsOpen`/`m_LockState` aller Objekte der Szene im Takt (`Object.FindObjectsByType`).
 
 ## Eigene Objekte in der Spielwelt (2.2)
 

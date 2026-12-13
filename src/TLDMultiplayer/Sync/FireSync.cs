@@ -18,7 +18,10 @@ namespace TLDMultiplayer.Sync
     /// Statt viele Spielmethoden zu patchen, prüft die Mod im Takt von Config.FireSyncSeconds alle Feuerstellen der Szene
     /// (FireManager.m_Fires): Ändert sich der Zustand (an/aus/Glut), steigt die Restbrenndauer (nachgelegt)
     /// oder kommt eine neue Feuerstelle dazu (Lagerfeuer gebaut), wird der Stand als Spielstand-Daten (Fire.Serialize) gesendet.
-    /// Der Mitspieler übernimmt ihn mit Fire.Deserialize; fehlt ein Lagerfeuer, wird es erzeugt (FireManager.InstantiateCampFire).
+    /// Der Mitspieler übernimmt ihn mit Fire.Deserialize und schaltet das Feuer aktiv an (FireStateSet + ForceBurnTimeInMinutes)
+    /// bzw. aus (TurnOff), denn Deserialize allein zündet nicht an (Test 2026-12-13).
+    /// Zwischenstände beim Anzünden (Starting_*) werden nicht gesendet, sonst pendeln sie hin und her.
+    /// Fehlt ein Lagerfeuer, wird es erzeugt (FireManager.InstantiateCampFire).
     /// Spielklassen siehe docs\Spielklassen.md.
     /// </summary>
     public static class FireSync
@@ -83,6 +86,7 @@ namespace TLDMultiplayer.Sync
                 else if (now.State != before.State) reason = $"{before.State} → {now.State}";
                 else if (now.Remaining > before.Remaining + Config.FireFuelThresholdSeconds) reason = $"nachgelegt (+{(now.Remaining - before.Remaining) / 60f:F0} min)";
                 if (reason == null) continue;
+                if (!IsSteady(now.State)) continue; // Zwischenstand beim Anzünden: erst den Endzustand senden
 
                 Send(fire, guid, scene, reason);
             }
@@ -97,6 +101,7 @@ namespace TLDMultiplayer.Sync
                 byte[] data = new MessageWriter(MessageId.FireState)
                     .WriteString(scene).WriteString(guid).WriteBool(campfire != null)
                     .WriteVector3(root.position).WriteQuaternion(root.rotation)
+                    .WriteInt((int)fire.GetFireState()).WriteFloat(fire.GetRemainingLifeTimeSeconds())
                     .WriteString(fire.Serialize() ?? string.Empty)
                     .WriteString(campfire != null ? campfire.Serialize() ?? string.Empty : string.Empty)
                     .ToArray();
@@ -119,15 +124,22 @@ namespace TLDMultiplayer.Sync
             bool isCampfire = reader.ReadBool();
             Vector3 position = reader.ReadVector3();
             Quaternion rotation = reader.ReadQuaternion();
+            int state = reader.ReadInt();
+            float remaining = reader.ReadFloat();
             string fireData = reader.ReadString();
             string campfireData = reader.ReadString();
             byte[] data = new MessageWriter(MessageId.FireState)
                 .WriteString(scene).WriteString(guid).WriteBool(isCampfire)
-                .WriteVector3(position).WriteQuaternion(rotation).WriteString(fireData).WriteString(campfireData)
+                .WriteVector3(position).WriteQuaternion(rotation).WriteInt(state).WriteFloat(remaining)
+                .WriteString(fireData).WriteString(campfireData)
                 .ToArray();
             _records.Remember(guid, scene, data, applied: false);
-            Log.Info($"FireSync: {NetworkSession.GetName(sender)}: Feuer{(isCampfire ? " (Lagerfeuer)" : "")} in {scene} geändert ({guid})");
+            Log.Info($"FireSync: {NetworkSession.GetName(sender)}: Feuer{(isCampfire ? " (Lagerfeuer)" : "")} in {scene} jetzt {(FireState)state}, Rest {remaining / 60f:F0} min ({guid})");
         }
+
+        /// <summary>Endzustände, die gesendet werden (nicht die Zwischenstände Starting_* beim Anzünden).</summary>
+        private static bool IsSteady(FireState state) =>
+            state == FireState.Off || state == FireState.FullBurn || state == FireState.Blownout;
 
         private static ApplyResult Apply(MessageReader reader)
         {
@@ -136,6 +148,8 @@ namespace TLDMultiplayer.Sync
             bool isCampfire = reader.ReadBool();
             Vector3 position = reader.ReadVector3();
             Quaternion rotation = reader.ReadQuaternion();
+            var target = (FireState)reader.ReadInt();
+            float remaining = reader.ReadFloat();
             string fireData = reader.ReadString();
             string campfireData = reader.ReadString();
 
@@ -159,9 +173,20 @@ namespace TLDMultiplayer.Sync
             FireState before = fire.GetFireState();
             if (isCampfire && fire.m_Campfire != null && campfireData.Length > 0) fire.m_Campfire.Deserialize(campfireData);
             if (fireData.Length > 0) fire.Deserialize(fireData);
+
+            // Deserialize allein zündet nicht an: Zielzustand aktiv herstellen
+            if (target == FireState.FullBurn)
+            {
+                if (fire.GetFireState() != FireState.FullBurn) fire.FireStateSet(FireState.FullBurn);
+                fire.ForceBurnTimeInMinutes(remaining / 60f);
+            }
+            else if (fire.GetFireState() != FireState.Off && fire.GetFireState() != FireState.Blownout)
+            {
+                fire.TurnOff();
+            }
             FireState after = fire.GetFireState();
             _known[guid] = new Known { State = after, Remaining = fire.GetRemainingLifeTimeSeconds() }; // kein Echo
-            Log.Info($"FireSync: Feuer {guid} übernommen: {before} → {after}, Rest {fire.GetRemainingLifeTimeSeconds() / 60f:F0} min");
+            Log.Info($"FireSync: Feuer {guid} übernommen (Ziel {target}): {before} → {after}, Rest {fire.GetRemainingLifeTimeSeconds() / 60f:F0} min");
             return ApplyResult.Done;
         }
     }

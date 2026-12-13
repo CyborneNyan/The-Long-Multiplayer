@@ -16,6 +16,8 @@ namespace TLDMultiplayer.Sync
     /// Der Inhalt selbst wird nicht übertragen (Items folgen in 3.3).
     /// Beide Seiten merken sich die Einträge der Sitzung; der Host schickt beim Verbinden alle gemerkten Einträge.
     /// Angewendet wird nur, was ein anderer durchsucht hat, und jeder Eintrag nur einmal pro Sitzung.
+    /// Erkannt wird durch regelmäßige Prüfung von ContainerManager.m_Containers (Feld m_Inspected), nicht per Patch:
+    /// Container.MarkAsInspected wird im Spiel nicht als eigene Methode aufgerufen (Test 2026-12-13, vermutlich eingebettet).
     /// Spielklassen siehe docs\Spielklassen.md.
     /// </summary>
     public static class ContainerSync
@@ -32,6 +34,10 @@ namespace TLDMultiplayer.Sync
         // Schlüssel: Szene + "|" + GUID
         private static readonly Dictionary<string, Entry> _entries = new Dictionary<string, Entry>();
         private static float _lastCheck = float.NegativeInfinity;
+        private static float _lastPoll = float.NegativeInfinity;
+        // Bereits durchsuchte Container der aktuellen Szene (Instanz-ID), damit nur neu durchsuchte gemeldet werden
+        private static readonly HashSet<int> _knownInspected = new HashSet<int>();
+        private static string _knownScene;
         private static bool _registered;
 
         /// <summary>true, während die Mod selbst einen Container markiert (Patch soll das nicht melden).</summary>
@@ -46,15 +52,37 @@ namespace TLDMultiplayer.Sync
             PeerConnections.Removed += OnPeerRemoved;
         }
 
-        /// <summary>Aus dem Patch: eigener Spieler hat einen Container durchsucht.</summary>
-        public static void OnLocalSearched(Container container)
+        /// <summary>Alle Container der Szene prüfen: neu als durchsucht markierte melden.</summary>
+        private static void Poll(float now)
+        {
+            if (!WorldIds.LocalReady(now) || now - _lastPoll < Config.ContainerCheckSeconds) return;
+            _lastPoll = now;
+            string scene = PlayerSync.LocalScene;
+            bool baseline = scene != _knownScene; // erste Prüfung in der Szene: nur merken
+            if (baseline)
+            {
+                _knownInspected.Clear();
+                _knownScene = scene;
+            }
+
+            var containers = ContainerManager.m_Containers;
+            if (containers == null) return;
+            for (int i = 0; i < containers.Count; i++)
+            {
+                Container container = containers[i];
+                if (container == null || !container.m_Inspected) continue;
+                if (!_knownInspected.Add(container.GetInstanceID()) || baseline) continue;
+                OnLocalSearched(container);
+            }
+        }
+
+        /// <summary>Eigener Spieler hat einen Container durchsucht.</summary>
+        private static void OnLocalSearched(Container container)
         {
             if (Applying || container == null) return;
             if (PeerConnections.GetConnected().Count == 0) return;
             string scene = PlayerSync.LocalScene;
             if (scene == null) return;
-            // Kurz nach einem Szenenwechsel markiert ggf. das Spiel selbst (Laden): nicht melden
-            if (UnityEngine.Time.unscaledTime - PlayerSync.LocalSceneChangedAt < Config.SceneSettleSeconds) return;
 
             string guid = GetGuid(container);
             if (string.IsNullOrEmpty(guid))
@@ -74,6 +102,7 @@ namespace TLDMultiplayer.Sync
         /// <summary>Jeden Frame: gemerkte Einträge der eigenen Szene anwenden, sobald die Szene geladen ist.</summary>
         public static void Update(float now)
         {
+            Poll(now);
             if (_entries.Count == 0) return;
             string scene = PlayerSync.LocalScene;
             if (scene == null) return;
