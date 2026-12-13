@@ -95,6 +95,13 @@ Weitere, noch nicht genutzt, aber für später interessant:
 - **Speichern erkennen:** `SaveGameSystem.OnSaveCompleted(name, compressedSizeBytes)` wird zuverlässig aufgerufen, auch für Profil (`profile_survival.<Build>`) und Einstellungen (`settings_survival.<Build>`). `SaveGameSlots.HandleOnSlotSaved` und `WriteSlotToDisk(string)` wurden **nicht** ausgelöst.
 - Ablauf beim Szenenwechsel: zuerst das Profil, etwa 1 s später der Spielstand. Das Profil ist eine eigene Datei und gehört nicht zum Spielstand.
 
+### Eigener Spielstand-Ordner (Test 2026-12-13, 3.10.1)
+
+- `PersistentDataPath.Init` wird beim Start zweimal aufgerufen. Ein Postfix, der danach `PersistentDataPath.m_PathSurvival` auf `…\TheLongDark\Multiplayer` setzt, reicht aus: Laden-Liste, Speichern und Laden laufen komplett über diesen Ordner. Der normale Ordner `Survival` wird nicht berührt.
+- Auch das Profil (`profile_survival.<Build>`) liegt in `m_PathSurvival`. Im umgelenkten Ordner entsteht deshalb ein eigenes, leeres Profil.
+- Die Einstellungen (`settings_survival.<Build>`) wurden im Ordner `Multiplayer` nicht angelegt. Vermutlich liegen sie woanders.
+- Im Elternordner `TheLongDark` liegen `steam_autocloud.vdf` und alte Spielstände (`sandbox12` usw.). Ob Steam Cloud `Multiplayer` mitsichert, ist ungeklärt.
+
 ## Hauptmenü (1.6)
 
 - `Il2Cpp.Panel_MainMenu`: baut das Hauptmenü in `ConfigureMenu()` aus der Liste `m_MenuItems` (`List<Panel_MainMenu.MainMenuItem>`), einzeln über `AddMenuItem(MainMenuItem, int itemIndex)` in `m_BasicMenu` (`BasicMenu`).
