@@ -1,0 +1,58 @@
+# Netzwerkprotokoll (Roadmap 1.3)
+
+Stand: 2026-12-13, Mod-Version 0.0.1, Protokoll-Version 2 (`Core\ModInfo.cs`).
+
+## Aufbau einer Nachricht
+
+```
+[1 Byte MessageId][Inhalt …]
+```
+
+- Alle IDs stehen in `Network\Messages\MessageId.cs`, mit Beschreibung des Inhalts.
+- Schreiben mit `MessageWriter`, lesen mit `MessageReader` in **derselben Reihenfolge**.
+- Zahlen Little-Endian. `bool` = 1 Byte. `string` = `ushort` Länge in Bytes + UTF-8. `Vector3` = 3 × `float`, `Quaternion` = 4 × `float` (x, y, z, w).
+- Höchstgröße: `MaxMessageBytes` in der Konfiguration (Standard 16384). Größere Nachrichten werden nicht gesendet bzw. beim Empfang verworfen.
+- Ist eine Nachricht zu kurz oder kaputt, loggt der `MessageRouter` eine Warnung und verwirft sie (kein Absturz).
+
+## Senden
+
+`SteamP2P.Send(steamId, bytes, reliable)`:
+- `reliable: true` → zuverlässig, in Reihenfolge (für Verbindung, Ereignisse, Zustandswechsel)
+- `reliable: false` → schnell, darf verloren gehen (später für Position/Blickrichtung)
+
+## Empfangen
+
+Ein Thema meldet seine Empfänger einmal an:
+
+```csharp
+MessageRouter.Register(MessageId.Xyz, (sender, reader) => { … reader.ReadFloat() … });
+```
+
+## Verbindungsaufbau und Versionsprüfung (`Network\PeerConnections.cs`)
+
+1. Client tritt der Lobby bei → nimmt den Host als Gegenstelle auf. Host sieht den Client in der Lobby → nimmt ihn auf.
+2. **Beide** senden `Hello` (Protokoll-Version, Mod-Version) jede `HelloResendSeconds`, bis die Verbindung steht. Weil beide zuerst senden, nimmt jede Seite die Steam-Sitzung der anderen automatisch an (kein Steam-Callback nötig).
+3. Host prüft das `Hello` des Clients:
+   - Mod-Version **und** Protokoll-Version gleich → `Welcome`, Client gilt beim Host als verbunden.
+   - sonst → `Reject` mit Grund (z. B. „Unterschiedliche Mod-Version: Host 0.0.2, du 0.0.1“).
+4. Client: `Welcome` → verbunden. `Reject` → verlässt die Sitzung, Grund steht im Lobby-Fenster und im Log.
+5. `Hello` vom Host beim Client öffnet nur die Sitzung, entschieden wird per `Welcome`/`Reject`.
+6. `Goodbye` beim Verlassen. Geht der Host, verlässt der Client die Sitzung.
+
+## Verbindungsabbrüche (Roadmap 1.5)
+
+| Fall | Erkennung | Host | Client |
+|---|---|---|---|
+| Spieler meldet sich ab | `Goodbye` | entfernt den Spieler | Host weg → Sitzung beendet |
+| Absturz, Internet weg, Steam-Problem | `Heartbeat` jede `HeartbeatSeconds` (1 s, schnell gesendet); nach `ConnectionTimeoutSeconds` (10 s) ohne **irgendeine** Nachricht gilt die Verbindung als verloren | entfernt den Spieler: „Verbindung zu <Name> verloren“ | verlässt die Sitzung: „Verbindung zum Host verloren“ |
+| Verbindung kommt nicht zustande | nach `ConnectTimeoutSeconds` (20 s) noch kein `Welcome` bzw. gültiges `Hello` | entfernt den Spieler | verlässt die Sitzung: „Verbindung zum Host kam nicht zustande“ |
+| Spieler verlässt die Steam-Lobby | Mitgliederliste | entfernt den Spieler | Host weg → Sitzung beendet |
+| Lobby bei Steam weg | Mitgliederzahl 0 | Sitzung beendet | Sitzung beendet |
+
+Hinweis: Hat der Host einen Spieler wegen Zeitüberschreitung entfernt, verbindet er sich mit ihm erst wieder, wenn dieser die Lobby verlässt und neu beitritt. Der Client verlässt nach eigener Zeitüberschreitung die Lobby ohnehin selbst.
+
+## Regeln für Änderungen
+
+- Neue Nachricht: neue ID in `MessageId.cs` (nie eine bestehende ID umnutzen), Inhalt dort beschreiben.
+- Aufbau einer bestehenden Nachricht geändert → `ModInfo.ProtocolVersion` erhöhen.
+- Für Testversionen an Freunde zusätzlich `ModInfo.Version` erhöhen.

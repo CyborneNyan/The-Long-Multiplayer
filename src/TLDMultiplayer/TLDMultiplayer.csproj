@@ -1,0 +1,57 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Spielordner kommt aus der Einstellungsdatei, nicht fest aus dem Projekt -->
+  <Import Project="GamePath.props" />
+
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <AssemblyName>TLDMultiplayer</AssemblyName>
+    <RootNamespace>TLDMultiplayer</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Version>0.0.1</Version>
+
+    <!-- Build-Ausgabe nach build\ im Projektwurzelordner -->
+    <OutputPath>$(MSBuildThisFileDirectory)..\..\build\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+
+    <!-- .NET 6 ist aus dem Support; MelonLoader verlangt es trotzdem -->
+    <CheckEolTargetFramework>false</CheckEolTargetFramework>
+
+    <MelonLoaderDir>$(TLDGamePath)\MelonLoader\net6</MelonLoaderDir>
+    <Il2CppAssembliesDir>$(TLDGamePath)\MelonLoader\Il2CppAssemblies</Il2CppAssembliesDir>
+  </PropertyGroup>
+
+  <!-- Referenzen nur auf die lokalen Dateien im Spielordner. Private=false: nichts davon wird in die Ausgabe kopiert. -->
+  <ItemGroup>
+    <Reference Include="MelonLoader" HintPath="$(MelonLoaderDir)\MelonLoader.dll" Private="false" />
+    <Reference Include="0Harmony" HintPath="$(MelonLoaderDir)\0Harmony.dll" Private="false" />
+    <Reference Include="Il2CppInterop.Runtime" HintPath="$(MelonLoaderDir)\Il2CppInterop.Runtime.dll" Private="false" />
+    <Reference Include="Il2CppInterop.Common" HintPath="$(MelonLoaderDir)\Il2CppInterop.Common.dll" Private="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="$(Il2CppAssembliesDir)\*.dll" Private="false" />
+  </ItemGroup>
+
+  <!-- Klare Fehlermeldung, falls der Spielordner oder die Assemblies fehlen -->
+  <Target Name="CheckGameReferences" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(MelonLoaderDir)\MelonLoader.dll')" Text="[TLDMP] MelonLoader nicht gefunden unter '$(MelonLoaderDir)'. Spielordner in GamePath.props prüfen." />
+    <Error Condition="!Exists('$(Il2CppAssembliesDir)\Assembly-CSharp.dll')" Text="[TLDMP] Il2Cpp-Assemblies fehlen unter '$(Il2CppAssembliesDir)'. Spiel einmal mit MelonLoader starten." />
+  </Target>
+
+  <!-- Nach jedem erfolgreichen Build nur die eigene Mod-DLL in den Mods-Ordner des Spiels kopieren (Roadmap 0.4) -->
+  <Target Name="DeployToModsFolder" AfterTargets="Build">
+    <PropertyGroup>
+      <ModsDir>$(TLDGamePath)\Mods</ModsDir>
+    </PropertyGroup>
+    <Error Condition="!Exists('$(ModsDir)')" Text="[TLDMP] Mods-Ordner nicht gefunden: '$(ModsDir)'. Spielordner in GamePath.props prüfen." />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ModsDir)" SkipUnchangedFiles="true" Retries="0" ContinueOnError="true" />
+    <Error Condition="'$(MSBuildLastTaskResult)' == 'false'" Text="[TLDMP] Konnte $(TargetFileName) nicht nach '$(ModsDir)' kopieren. Läuft das Spiel noch? Spiel beenden und neu bauen." />
+    <Message Importance="high" Text="[TLDMP] $(TargetFileName) liegt aktuell in '$(ModsDir)'." />
+  </Target>
+
+</Project>

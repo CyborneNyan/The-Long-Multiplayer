@@ -1,0 +1,8 @@
+<Project>
+  <!-- Einstellung: Pfad zum TLD-Spielordner auf diesem Rechner.
+       Bei einem anderen Rechner oder Spielordner nur hier anpassen.
+       Alternativ beim Bauen überschreiben: dotnet build -p:TLDGamePath="D:\Pfad\TheLongDark" -->
+  <PropertyGroup>
+    <TLDGamePath Condition="'$(TLDGamePath)' == ''">F:\SteamLibrary\steamapps\common\TheLongDark</TLDGamePath>
+  </PropertyGroup>
+</Project>

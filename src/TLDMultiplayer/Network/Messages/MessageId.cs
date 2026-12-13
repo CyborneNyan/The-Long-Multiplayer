@@ -1,0 +1,28 @@
+namespace TLDMultiplayer.Network.Messages
+{
+    /// <summary>
+    /// Alle Netzwerk-Nachrichten der Mod mit eindeutiger ID (erstes Byte jeder Nachricht).
+    /// Neue Nachrichten nur hier ergänzen und den Inhalt im Kommentar beschreiben.
+    /// Wird der Aufbau einer bestehenden Nachricht geändert, ModInfo.ProtocolVersion erhöhen.
+    /// </summary>
+    public enum MessageId : byte
+    {
+        /// <summary>
+        /// Verbindungsaufbau, beide Seiten senden es wiederholt, bis die Verbindung steht.
+        /// Inhalt: int Protokoll-Version, string Mod-Version.
+        /// </summary>
+        Hello = 1,
+
+        /// <summary>Host → Client: Versionen passen, Verbindung angenommen. Kein Inhalt.</summary>
+        Welcome = 2,
+
+        /// <summary>Sauberes Trennen: „Ich verlasse die Sitzung“. Kein Inhalt.</summary>
+        Goodbye = 3,
+
+        /// <summary>Host → Client: Verbindung abgelehnt. Inhalt: string Grund (für Anzeige und Log).</summary>
+        Reject = 4,
+
+        /// <summary>Lebenszeichen zwischen verbundenen Spielern (siehe Config.HeartbeatSeconds). Kein Inhalt.</summary>
+        Heartbeat = 5,
+    }
+}

@@ -1,0 +1,98 @@
+using MelonLoader;
+
+namespace TLDMultiplayer.Core
+{
+    /// <summary>
+    /// Zentrale Konfiguration der Mod über MelonPreferences.
+    /// MelonLoader speichert die Werte automatisch in UserData\MelonPreferences.cfg (Spielordner),
+    /// dort können sie von Hand geändert werden. Neue Einstellungen (Sync-Raten, Timeouts, …) hier ergänzen.
+    /// </summary>
+    public static class Config
+    {
+        private const string CategoryId = "TLDMultiplayer";
+
+        private static MelonPreferences_Category _category;
+        private static MelonPreferences_Entry<bool> _debugLogging;
+        private static MelonPreferences_Entry<string> _lobbyWindowKey;
+        private static MelonPreferences_Entry<int> _maxPlayers;
+        private static MelonPreferences_Entry<int> _p2pChannel;
+        private static MelonPreferences_Entry<float> _lobbyPollSeconds;
+        private static MelonPreferences_Entry<float> _friendListRefreshSeconds;
+        private static MelonPreferences_Entry<float> _helloResendSeconds;
+        private static MelonPreferences_Entry<int> _maxMessagesPerFrame;
+        private static MelonPreferences_Entry<int> _maxMessageBytes;
+        private static MelonPreferences_Entry<float> _heartbeatSeconds;
+        private static MelonPreferences_Entry<float> _connectionTimeoutSeconds;
+        private static MelonPreferences_Entry<float> _connectTimeoutSeconds;
+
+        /// <summary>Zusätzliche Debug-Ausgaben im Log (Log.Debug). Standard: aus.</summary>
+        public static bool DebugLogging => _debugLogging != null && _debugLogging.Value;
+
+        /// <summary>Taste zum Öffnen/Schließen des Lobby-Fensters (Name aus UnityEngine.KeyCode, z. B. F8).</summary>
+        public static string LobbyWindowKey => _lobbyWindowKey?.Value ?? "F8";
+
+        /// <summary>Maximale Spielerzahl einer Lobby (inklusive Host).</summary>
+        public static int MaxPlayers => _maxPlayers?.Value ?? 2;
+
+        /// <summary>Steam-P2P-Kanal, auf dem die Mod sendet und empfängt.</summary>
+        public static int P2PChannel => _p2pChannel?.Value ?? 0;
+
+        /// <summary>Wie oft (Sekunden) Lobby-Ergebnisse und Mitgliederliste abgefragt werden.</summary>
+        public static float LobbyPollSeconds => _lobbyPollSeconds?.Value ?? 0.5f;
+
+        /// <summary>Wie oft (Sekunden) die Liste „Freunde, die hosten“ neu aufgebaut wird, solange das Fenster offen ist.</summary>
+        public static float FriendListRefreshSeconds => _friendListRefreshSeconds?.Value ?? 3f;
+
+        /// <summary>Abstand (Sekunden), in dem Hello wiederholt wird, bis die Gegenseite antwortet.</summary>
+        public static float HelloResendSeconds => _helloResendSeconds?.Value ?? 1f;
+
+        /// <summary>Höchstzahl der P2P-Nachrichten, die pro Frame abgeholt werden.</summary>
+        public static int MaxMessagesPerFrame => _maxMessagesPerFrame?.Value ?? 32;
+
+        /// <summary>Höchstgröße einer Nachricht in Bytes (größere werden nicht gesendet bzw. verworfen).</summary>
+        public static int MaxMessageBytes => _maxMessageBytes?.Value ?? 16384;
+
+        /// <summary>Abstand (Sekunden), in dem verbundene Spieler sich ein Lebenszeichen (Heartbeat) schicken.</summary>
+        public static float HeartbeatSeconds => _heartbeatSeconds?.Value ?? 1f;
+
+        /// <summary>Kommt so lange (Sekunden) nichts von einem verbundenen Spieler, gilt die Verbindung als verloren.</summary>
+        public static float ConnectionTimeoutSeconds => _connectionTimeoutSeconds?.Value ?? 10f;
+
+        /// <summary>Steht die Verbindung nach so vielen Sekunden noch nicht, wird der Aufbau abgebrochen.</summary>
+        public static float ConnectTimeoutSeconds => _connectTimeoutSeconds?.Value ?? 20f;
+
+        /// <summary>Einmal beim Start der Mod aufrufen, bevor Einstellungen gelesen werden.</summary>
+        public static void Init()
+        {
+            _category = MelonPreferences.CreateCategory(CategoryId, "TLD Multiplayer");
+
+            _debugLogging = _category.CreateEntry("DebugLogging", false, "Debug-Logging",
+                "Zusätzliche Debug-Ausgaben im MelonLoader-Log (true = an, false = aus)");
+            _lobbyWindowKey = _category.CreateEntry("LobbyWindowKey", "F8", "Taste Lobby-Fenster",
+                "Taste zum Öffnen/Schließen des Lobby-Fensters (Unity-KeyCode-Name, z. B. F8)");
+            _maxPlayers = _category.CreateEntry("MaxPlayers", 2, "Maximale Spieler",
+                "Maximale Spielerzahl einer Lobby inklusive Host");
+            _p2pChannel = _category.CreateEntry("P2PChannel", 0, "P2P-Kanal",
+                "Steam-P2P-Kanal der Mod (bei allen Spielern gleich lassen)");
+            _lobbyPollSeconds = _category.CreateEntry("LobbyPollSeconds", 0.5f, "Lobby-Abfrage (s)",
+                "Abstand in Sekunden, in dem Lobby-Ergebnisse und Mitglieder abgefragt werden");
+            _friendListRefreshSeconds = _category.CreateEntry("FriendListRefreshSeconds", 3f, "Freundesliste (s)",
+                "Abstand in Sekunden, in dem die Liste der hostenden Freunde aktualisiert wird");
+            _helloResendSeconds = _category.CreateEntry("HelloResendSeconds", 1f, "Hello-Wiederholung (s)",
+                "Abstand in Sekunden, in dem der Verbindungsaufbau wiederholt wird");
+            _maxMessagesPerFrame = _category.CreateEntry("MaxMessagesPerFrame", 32, "Nachrichten pro Frame",
+                "Höchstzahl der P2P-Nachrichten, die pro Frame verarbeitet werden");
+            _maxMessageBytes = _category.CreateEntry("MaxMessageBytes", 16384, "Max. Nachrichtengröße",
+                "Höchstgröße einer Netzwerk-Nachricht in Bytes");
+            _heartbeatSeconds = _category.CreateEntry("HeartbeatSeconds", 1f, "Lebenszeichen (s)",
+                "Abstand in Sekunden, in dem verbundene Spieler ein Lebenszeichen senden");
+            _connectionTimeoutSeconds = _category.CreateEntry("ConnectionTimeoutSeconds", 10f, "Verbindung verloren nach (s)",
+                "Sekunden ohne Nachricht, nach denen eine Verbindung als verloren gilt");
+            _connectTimeoutSeconds = _category.CreateEntry("ConnectTimeoutSeconds", 20f, "Verbindungsaufbau max. (s)",
+                "Sekunden, nach denen ein nicht abgeschlossener Verbindungsaufbau abgebrochen wird");
+
+            // Datei sofort schreiben, damit die Einträge in MelonPreferences.cfg sichtbar sind
+            _category.SaveToFile(false);
+        }
+    }
+}

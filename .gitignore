@@ -1,0 +1,25 @@
+# Build-Ausgaben
+build/
+bin/
+obj/
+
+# IDE und Editor
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.DotSettings.user
+
+# Spieldateien und Assemblies: nie ins Repository
+*.dll
+*.exe
+*.pdb
+Il2CppAssemblies/
+MelonLoader/
+tld_Data/
+
+
+# Windows
+Thumbs.db
+Desktop.ini
