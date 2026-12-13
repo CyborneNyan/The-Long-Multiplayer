@@ -59,7 +59,10 @@ namespace TLDMultiplayer.Network.Messages
         /// </summary>
         ContainerSearched = 13,
 
-        /// <summary>Beide Richtungen: Gegenstand aus der Welt aufgehoben (Roadmap 3.3). Inhalt: string Szene, string GUID.</summary>
+        /// <summary>
+        /// Beide Richtungen: Gegenstand aus der Welt aufgehoben (Roadmap 3.3). Inhalt: string Szene, string GUID, string Prefab-Name, Vector3 Position.
+        /// Name und Position, weil herumliegende Gegenstände in jedem Spielstand eine andere GUID haben.
+        /// </summary>
         ItemPickedUp = 14,
 
         /// <summary>

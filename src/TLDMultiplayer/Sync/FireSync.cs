@@ -146,6 +146,37 @@ namespace TLDMultiplayer.Sync
         /// <summary>Endzustände, die gesendet werden (nicht die Zwischenstände Starting_* beim Anzünden).</summary>
         private static bool IsSendable(FireState state) => state == FireState.FullBurn || state == FireState.Blownout;
 
+        private static bool IsBurning(Fire fire) => fire.GetFireState() == FireState.FullBurn && fire.GetRemainingLifeTimeSeconds() > 0f;
+
+        private static void TryStep(Fire fire, string guid, string step, Action action)
+        {
+            try
+            {
+                action();
+                Log.Info($"FireSync: Feuer {guid} Schritt {step}: {Describe(fire)}");
+            }
+            catch (Exception ex)
+            {
+                Log.Error($"FireSync: Feuer {guid} Schritt {step} fehlgeschlagen", ex);
+            }
+        }
+
+        /// <summary>Innere Werte eines Feuers fürs Log.</summary>
+        private static string Describe(Fire fire)
+        {
+            try
+            {
+                return $"Zustand {fire.GetFireState()}, brennt {fire.IsBurning()}, Glut {fire.IsEmbers()}, Rest {fire.GetRemainingLifeTimeSeconds() / 60f:F1} min, " +
+                       $"Elapsed {fire.m_ElapsedOnTODSeconds:F0} s, Max {fire.m_MaxOnTODSeconds:F0} s, FullBurnTriggered {fire.m_FullBurnTriggered}, " +
+                       $"FX {(fire.m_FX != null ? (fire.m_FX.gameObject.activeInHierarchy ? "aktiv" : "inaktiv") : "fehlt")}, " +
+                       $"Wärme {(fire.m_HeatSource != null ? "vorhanden" : "fehlt")}, Start erfolgt {fire.m_StartHasBeenCalled}, aktiv {fire.gameObject.activeInHierarchy}";
+            }
+            catch (Exception ex)
+            {
+                return "Werte nicht lesbar: " + ex.Message;
+            }
+        }
+
         /// <summary>Feuer anzünden wie das Spiel: kurz einen Brennstoff erzeugen, Fire.TurnOn, Brennstoff wieder entfernen.</summary>
         private static bool LightWithFuel(Fire fire)
         {
@@ -198,20 +229,25 @@ namespace TLDMultiplayer.Sync
 
             FireState before = fire.GetFireState();
             if (isCampfire && fire.m_Campfire != null && campfireData.Length > 0) fire.m_Campfire.Deserialize(campfireData);
-            // fireData (Fire.Serialize) wird nicht mehr angewendet, siehe Klassenbeschreibung
+            Log.Info($"FireSync: Feuer {guid} übernehmen (Ziel {target}, Rest {remaining / 60f:F0} min), vorher: {Describe(fire)}");
 
             if (target == FireState.FullBurn)
             {
-                if (fire.GetFireState() != FireState.FullBurn && !LightWithFuel(fire)) return ApplyResult.Done;
-                fire.m_MaxOnTODSeconds = fire.m_ElapsedOnTODSeconds + remaining;
+                // Mehrere Wege nacheinander, bis das Feuer brennt; nach jedem Schritt die inneren Werte ins Log (Diagnose, Test 2026-12-13)
+                TryStep(fire, guid, "1 Deserialize (wie beim Laden)", () => { if (fireData.Length > 0) fire.Deserialize(fireData); });
+                if (!IsBurning(fire)) TryStep(fire, guid, "2 TurnOn mit Brennstoff", () => LightWithFuel(fire));
+                if (!IsBurning(fire)) TryStep(fire, guid, "3 FireStateSet(FullBurn)", () => fire.FireStateSet(FireState.FullBurn));
+                if (fire.GetFireState() == FireState.FullBurn)
+                    TryStep(fire, guid, "Brenndauer setzen", () => fire.m_MaxOnTODSeconds = fire.m_ElapsedOnTODSeconds + remaining);
             }
             else if (target == FireState.Blownout && fire.GetFireState() == FireState.FullBurn)
             {
-                fire.TurnOff();
+                TryStep(fire, guid, "TurnOff", () => fire.TurnOff());
             }
+
             FireState after = fire.GetFireState();
             _known[guid] = new Known { State = after, Remaining = fire.GetRemainingLifeTimeSeconds() }; // kein Echo
-            Log.Info($"FireSync: Feuer {guid} übernommen (Ziel {target}): {before} → {after}, Rest {fire.GetRemainingLifeTimeSeconds() / 60f:F0} min");
+            Log.Info($"FireSync: Feuer {guid} übernommen (Ziel {target}): {before} → {after}, Rest {fire.GetRemainingLifeTimeSeconds() / 60f:F0} min, brennt: {IsBurning(fire)}");
             return ApplyResult.Done;
         }
     }

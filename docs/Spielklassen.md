@@ -48,6 +48,7 @@ Weitere, noch nicht genutzt, aber für später interessant:
 
 ## Container (3.2)
 
+- Bestätigt (Test 2026-12-13, dritter Test): Container direkt nach dem Betreten geleert (Log „leer: True“) waren beim Öffnen trotzdem voll und nicht als durchsucht markiert – das Spiel stellt den Inhalt danach wieder her. Jetzt zusätzlich Leeren beim ersten Öffnen: Patches auf `Container.BeginContainerOpen`, `Container.ShowContainerContents(Action)`, `Panel_Container.SetContainer(Container, string)` (`Patches\ContainerPatches.cs`). Felder: `m_Items` (List<GearItemObject>), `m_GearToInstantiate`.
 - `ContainerManager.m_Containers` (statische Liste). Bestätigt (Test 2026-12-13): `MarkAsInspected` + `DestroyAllGear` von außen zeigte keinen „durchsucht“-Zustand; jetzt zusätzlich Felder `m_Inspected`, `m_NotPopulated` (false), `m_RolledSpawnChance` (true), `m_GearToInstantiate` geleert. Bestätigt (Test 2026-12-13): Ein Patch auf `MarkAsInspected` greift nicht (vermutlich eingebettet); erkannt wird jetzt über das Feld `m_Inspected` im Takt.
 - `Il2Cpp.Container`: `MarkAsInspected()`, `IsInspected()` (bool), Feld `m_Inspected` (bool), `DestroyAllGear()` (leert), `IsEmpty()`, `GetItems`, `BeginContainerOpen`/`BeginContainerClose`.
 - `ContainerManager.FindContainerByGuid(string)` → `Container`; auch `FindContainerByPosition`.
@@ -61,6 +62,7 @@ Weitere, noch nicht genutzt, aber für später interessant:
 - `GearItem.SerializeToString()`, `GearItem.InstantiateAndDeserializeGearItem(string prefabName, string serialized, Transform parent, bool applyPositioningFix, Action<GearItem>)` (statisch), `ForceGUIDSetup()`, `CurrentHP` (float).
 - `GearManager.DestroyGearObject(GearItem)` (statisch), `PlayerManager.InstantiateItemAtLocation(string, int, Vector3, bool)` (jetzt zum Erzeugen benutzt), `GearItem.m_StackableItem.m_Units`.
 - Bestätigt (Test 2026-12-13): `InstantiateAndDeserializeGearItem` meldet Erfolg, der Gegenstand war aber nicht sichtbar. Beim Platzieren (z. B. auf den Ofen) wird `Drop` an den Füßen aufgerufen, die endgültige Position kommt erst danach.
+- Bestätigt (Test 2026-12-13): Herumliegende Gegenstände haben in jedem Spielstand eine **eigene GUID**; Container (fest in der Szene) dagegen dieselbe.
 - GUID-Suche: `Il2CppTLD.PDID.PdidTable.GetGameObject(string)` (statisch). GUID setzen: `ObjectGuid.MaybeAttachObjectGuidAddOrReplace(GameObject, string)`; lesen: `ObjectGuid.MaybeGetGuidFromGameObject(GameObject)`.
 
 ## Feuer (3.4)
@@ -71,7 +73,8 @@ Weitere, noch nicht genutzt, aber für später interessant:
 - `FireState`: Off, Starting_FireStarterUse, Starting_TinderSmolder, Starting_TinderSmallFlame, Starting_MediumBurn, Starting_FullBurn, FullBurn, Blownout. `LockState`: Locked, Unlocked, Broken.
 - Bestätigt (Test 2026-12-13): `Fire.Deserialize` allein zündet nicht an; beim Anzünden durchläuft das Feuer die Starting_*-Zustände (nicht senden, sonst Pendeln).
 - Bestätigt (Test 2026-12-13): `FireStateSet(FullBurn)` + `ForceBurnTimeInMinutes` ergibt kein sichtbares Feuer und Restdauer 0; das Feuer geht danach aus. Felder: `m_ElapsedOnTODSeconds`, `m_MaxOnTODSeconds` (Rest = Max − Elapsed), `m_FX`, `m_HeatSource`.
-- Jetzt: Anzünden über `Fire.TurnOn(FuelSourceItem, bool)` mit kurz erzeugtem `GEAR_Softwood` (`GearItem.m_FuelSourceItem`), dann `m_MaxOnTODSeconds` setzen. Noch im Spiel zu bestätigen.
+- Bestätigt (Test 2026-12-13, dritter Test): `Fire.TurnOn` mit kurz erzeugtem `GEAR_Softwood` lässt das Feuer aus (Off → Off).
+- Jetzt Diagnose: nacheinander `Deserialize`, `TurnOn` mit Brennstoff, `FireStateSet(FullBurn)`; nach jedem Schritt Zustand, Elapsed/Max, `m_FX`, `m_HeatSource`, `m_StartHasBeenCalled` im Log.
 - Noch zu bestätigen: ob das erzeugte Lagerfeuer richtig steht.
 
 ## Türen und Schlösser (3.5)

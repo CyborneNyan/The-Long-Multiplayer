@@ -29,6 +29,9 @@ namespace TLDMultiplayer.Sync
             public ulong SearchedBy;
             public bool Applied;
             public bool NotFoundLogged;
+            // Beim ersten Öffnen leeren, danach nicht mehr (sonst wären selbst hineingelegte Sachen weg).
+            // Mehrere Patches feuern beim selben Öffnen, daher ein kurzes Zeitfenster.
+            public float OpenClearUntil = float.NaN;
         }
 
         // Schlüssel: Szene + "|" + GUID
@@ -39,6 +42,7 @@ namespace TLDMultiplayer.Sync
         private static readonly HashSet<int> _knownInspected = new HashSet<int>();
         private static string _knownScene;
         private static bool _registered;
+        private const float OpenClearWindowSeconds = 10f;
 
         /// <summary>true, während die Mod selbst einen Container markiert (Patch soll das nicht melden).</summary>
         public static bool Applying { get; private set; }
@@ -169,17 +173,9 @@ namespace TLDMultiplayer.Sync
                 }
 
                 Applying = true;
-                bool wasNotPopulated = container.m_NotPopulated;
-                container.MarkAsInspected();
-                // MarkAsInspected allein reichte im Test nicht (keine Anzeige „durchsucht“), daher die Felder direkt setzen.
-                // Noch nicht befüllte Container würden ihren Inhalt sonst beim Öffnen erst auswürfeln.
-                container.m_Inspected = true;
-                container.m_NotPopulated = false;
-                container.m_RolledSpawnChance = true;
-                if (container.m_GearToInstantiate != null) container.m_GearToInstantiate.Clear();
-                container.DestroyAllGear();
+                string result = Clear(container);
                 entry.Applied = true;
-                Log.Info($"ContainerSync: Container '{container.name}' in {entry.Scene} als durchsucht markiert und geleert (durchsucht von {NetworkSession.GetName(entry.SearchedBy)}; war befüllt: {!wasNotPopulated}, jetzt durchsucht: {container.IsInspected()}, leer: {container.IsEmpty()})");
+                Log.Info($"ContainerSync: Container '{container.name}' in {entry.Scene} als durchsucht markiert und geleert (durchsucht von {NetworkSession.GetName(entry.SearchedBy)}; {result})");
             }
             catch (Exception ex)
             {
@@ -190,6 +186,58 @@ namespace TLDMultiplayer.Sync
             {
                 Applying = false;
             }
+        }
+
+        /// <summary>
+        /// Aus den Patches: Container wird gerade geöffnet bzw. sein Inhalt angezeigt.
+        /// Hat der Mitspieler ihn durchsucht, jetzt (erneut) leeren: Im Test 2026-12-13 war ein beim Betreten
+        /// geleerter Container beim Öffnen wieder voll (das Spiel stellt den Inhalt danach wieder her).
+        /// </summary>
+        public static void BeforeOpen(Container container, string where)
+        {
+            if (Applying || container == null || _entries.Count == 0) return;
+            try
+            {
+                string scene = PlayerSync.LocalScene;
+                string guid = GetGuid(container);
+                if (scene == null || guid == null) return;
+                if (!_entries.TryGetValue(Key(scene, guid), out Entry entry)) return;
+                if (entry.SearchedBy == NetworkSession.LocalSteamId) return; // selbst durchsucht: nicht anfassen
+                float now = UnityEngine.Time.unscaledTime;
+                if (float.IsNaN(entry.OpenClearUntil)) entry.OpenClearUntil = now + OpenClearWindowSeconds;
+                else if (now > entry.OpenClearUntil) return; // schon beim ersten Öffnen geleert
+
+                Applying = true;
+                string result = Clear(container);
+                entry.Applied = true;
+                Log.Info($"ContainerSync: Container '{container.name}' beim Öffnen ({where}) geleert, durchsucht von {NetworkSession.GetName(entry.SearchedBy)} ({result})");
+            }
+            catch (Exception ex)
+            {
+                Log.Error("ContainerSync: Container konnte beim Öffnen nicht geleert werden", ex);
+            }
+            finally
+            {
+                Applying = false;
+            }
+        }
+
+        /// <summary>Container leeren und als durchsucht markieren. Gibt eine Beschreibung fürs Log zurück.</summary>
+        private static string Clear(Container container)
+        {
+            int itemsBefore = container.m_Items != null ? container.m_Items.Count : -1;
+            int pendingBefore = container.m_GearToInstantiate != null ? container.m_GearToInstantiate.Count : -1;
+            bool wasNotPopulated = container.m_NotPopulated;
+            container.MarkAsInspected();
+            // MarkAsInspected allein reichte im Test nicht, daher die Felder direkt setzen.
+            // Noch nicht befüllte Container würden ihren Inhalt sonst beim Öffnen erst auswürfeln.
+            container.m_Inspected = true;
+            container.m_NotPopulated = false;
+            container.m_RolledSpawnChance = true;
+            if (container.m_GearToInstantiate != null) container.m_GearToInstantiate.Clear();
+            container.DestroyAllGear();
+            int itemsAfter = container.m_Items != null ? container.m_Items.Count : -1;
+            return $"vorher {itemsBefore} Gegenstände, {pendingBefore} ausstehend, unbefüllt {wasNotPopulated}; nachher {itemsAfter} Gegenstände, durchsucht {container.IsInspected()}, leer {container.IsEmpty()}";
         }
 
         // ---- Hilfen ----

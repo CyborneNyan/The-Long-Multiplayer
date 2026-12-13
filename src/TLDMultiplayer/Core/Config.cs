@@ -41,6 +41,7 @@ namespace TLDMultiplayer.Core
         private static MelonPreferences_Entry<float> _containerCheckSeconds;
         private static MelonPreferences_Entry<float> _fireSyncSeconds;
         private static MelonPreferences_Entry<float> _itemPlacementWatchSeconds;
+        private static MelonPreferences_Entry<float> _itemMatchRadius;
         private static MelonPreferences_Entry<string> _fireLightFuelPrefab;
         private static MelonPreferences_Entry<float> _fireFuelThresholdSeconds;
 
@@ -125,6 +126,9 @@ namespace TLDMultiplayer.Core
         /// <summary>Abstand, in dem noch nicht angewendete durchsuchte Container der eigenen Szene gesucht werden.</summary>
         public static float ContainerCheckSeconds => _containerCheckSeconds?.Value ?? 1f;
 
+        /// <summary>Radius (m), in dem ein aufgehobener Gegenstand gleichen Namens gesucht wird, wenn die GUID nicht passt.</summary>
+        public static float ItemMatchRadius => _itemMatchRadius?.Value ?? 0.5f;
+
         /// <summary>So lange nach dem Ablegen wird geprüft, ob der Gegenstand noch platziert (verschoben) wird.</summary>
         public static float ItemPlacementWatchSeconds => _itemPlacementWatchSeconds?.Value ?? 15f;
 
@@ -196,6 +200,8 @@ namespace TLDMultiplayer.Core
                 "Sekunden, nach denen ein nicht begonnenes gemeinsames Schlafen/Warten als gescheitert gilt");
             _containerCheckSeconds = _category.CreateEntry("ContainerCheckSeconds", 1f, "Container-Prüfung (s)",
                 "Abstand, in dem vom Mitspieler durchsuchte Container in der eigenen Szene gesucht und geleert werden");
+            _itemMatchRadius = _category.CreateEntry("ItemMatchRadius", 0.5f, "Item-Suchradius (m)",
+                "Radius, in dem ein vom Mitspieler aufgehobener Gegenstand gleichen Namens gesucht wird, wenn die Kennung nicht passt");
             _itemPlacementWatchSeconds = _category.CreateEntry("ItemPlacementWatchSeconds", 15f, "Platzieren beobachten (s)",
                 "So lange nach dem Ablegen wird die Position des Gegenstands beobachtet und bei Änderung erneut gesendet");
             _fireLightFuelPrefab = _category.CreateEntry("FireLightFuelPrefab", "GEAR_Softwood", "Brennstoff zum Anzünden",

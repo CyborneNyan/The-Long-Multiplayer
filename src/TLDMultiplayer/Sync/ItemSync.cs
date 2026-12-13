@@ -14,7 +14,8 @@ namespace TLDMultiplayer.Sync
 {
     /// <summary>
     /// Roadmap 3.3: aufgehobene und abgelegte Gegenstände (entschieden 2026-12-13: abgelegt erscheint beim anderen, wer zuerst nimmt).
-    /// Aufheben: Gegenstand mit derselben GUID verschwindet beim Mitspieler.
+    /// Aufheben: Gegenstand mit derselben GUID verschwindet beim Mitspieler; gibt es die GUID nicht (herumliegende Gegenstände
+    /// haben je Spielstand eigene GUIDs, Test 2026-12-13), der nächste Gegenstand gleichen Namens im Umkreis Config.ItemMatchRadius.
     /// Ablegen: Gegenstand erscheint beim Mitspieler an derselben Stelle (Art, Menge, Zustand), mit derselben GUID.
     /// Erzeugt wird über PlayerManager.InstantiateItemAtLocation (Spielfunktion für Gegenstände in der Welt);
     /// GearItem.InstantiateAndDeserializeGearItem ergab im Test 2026-12-13 keinen sichtbaren Gegenstand.
@@ -67,7 +68,8 @@ namespace TLDMultiplayer.Sync
             if (guid == null) return;
             _watched.Remove(guid);
             string scene = PlayerSync.LocalScene;
-            byte[] data = new MessageWriter(MessageId.ItemPickedUp).WriteString(scene).WriteString(guid).ToArray();
+            byte[] data = new MessageWriter(MessageId.ItemPickedUp).WriteString(scene).WriteString(guid)
+                .WriteString(PrefabName(item)).WriteVector3(item.transform.position).ToArray();
             _records.RememberAndSend(guid, scene, data);
             Log.Info($"ItemSync: '{PrefabName(item)}' in {scene} aufgehoben ({guid}), an Mitspieler gemeldet");
         }
@@ -160,8 +162,15 @@ namespace TLDMultiplayer.Sync
             string scene = reader.ReadString();
             string guid = reader.ReadString();
             var writer = new MessageWriter(reader.Id).WriteString(scene).WriteString(guid);
-            string text = "aufgehoben";
-            if (reader.Id == MessageId.ItemDropped)
+            string text;
+            if (reader.Id == MessageId.ItemPickedUp)
+            {
+                string prefab = reader.ReadString();
+                Vector3 position = reader.ReadVector3();
+                writer.WriteString(prefab).WriteVector3(position);
+                text = $"'{prefab}' aufgehoben bei {PlayerSync.Format(position)}";
+            }
+            else
             {
                 string prefab = reader.ReadString();
                 Vector3 position = reader.ReadVector3();
@@ -185,10 +194,18 @@ namespace TLDMultiplayer.Sync
 
             if (reader.Id == MessageId.ItemPickedUp)
             {
+                string pickedPrefab = reader.ReadString();
+                Vector3 pickedPosition = reader.ReadVector3();
                 if (existingItem == null)
                 {
-                    Log.Info($"ItemSync: aufgehobener Gegenstand {guid} existiert bei uns nicht, nichts zu tun");
-                    return ApplyResult.Done;
+                    existingItem = FindNearby(pickedPrefab, pickedPosition, out float distance);
+                    if (existingItem == null)
+                    {
+                        Log.Info($"ItemSync: aufgehobener Gegenstand '{pickedPrefab}' ({guid}) existiert bei uns nicht (auch nicht im Umkreis von {Config.ItemMatchRadius} m), nichts zu tun");
+                        return ApplyResult.Done;
+                    }
+                    Log.Info($"ItemSync: '{pickedPrefab}' über Name und Ort gefunden ({distance:F2} m entfernt)");
+                    inInventory = false;
                 }
                 if (inInventory) return ApplyResult.Done; // gehört schon uns, nicht wegnehmen
                 string name = PrefabName(existingItem);
@@ -229,6 +246,23 @@ namespace TLDMultiplayer.Sync
 
         private static bool ShouldReport() =>
             !WorldIds.Applying && PeerConnections.GetConnected().Count > 0 && WorldIds.LocalReady(Time.unscaledTime);
+
+        /// <summary>Nächster in der Welt liegender Gegenstand gleichen Namens im Umkreis Config.ItemMatchRadius.</summary>
+        private static GearItem FindNearby(string prefab, Vector3 position, out float distance)
+        {
+            GearItem best = null;
+            distance = float.MaxValue;
+            foreach (GearItem item in UnityEngine.Object.FindObjectsByType<GearItem>(FindObjectsSortMode.None))
+            {
+                if (item == null || item.m_InPlayerInventory || !item.gameObject.activeInHierarchy) continue;
+                if (PrefabName(item) != prefab) continue;
+                float d = Vector3.Distance(item.transform.position, position);
+                if (d > Config.ItemMatchRadius || d >= distance) continue;
+                best = item;
+                distance = d;
+            }
+            return best;
+        }
 
         private static string PrefabName(GearItem item)
         {
