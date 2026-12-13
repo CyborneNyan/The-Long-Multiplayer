@@ -1,6 +1,8 @@
 # The Long Dark Multiplayer – Installation für Tester
 
-Dauert etwa 10 Minuten. Gespielt wird nur im **Survival-Modus**.
+Dauert etwa 10 Minuten. Gespielt wird nur im **Survival-Modus**, zu zweit.
+
+> **Testphase (Mod-Version 0.0.2):** Bitte einen **eigenen Test-Spielstand** anlegen, nicht den Hauptspielstand. Beim Abgleich entfernt die Mod beim Mitspieler herumliegende Gegenstände, die beim Host nicht liegen, und das Spiel speichert das.
 
 ## Voraussetzungen
 
@@ -50,8 +52,25 @@ Spiel starten. Im schwarzen Fenster bzw. in `MelonLoader\Latest.log` muss stehen
 3. **Host:** Auf *Hosten* klicken.
 4. **Mitspieler:** Nach ein paar Sekunden erscheint der Host unter *Freunde, die hosten*. Dort auf *Beitreten* klicken.
 5. Bei beiden erscheint *verbunden*. Mit *Verlassen* wird die Verbindung getrennt.
+6. Beide laden ihren Survival-Spielstand (Test-Spielstand). Ihr seht euch, sobald ihr in derselben Region seid.
 
-> Aktueller Stand: Getestet wird nur die Verbindung, im Spiel sieht man sich noch nicht. Nach dem Test bitte `MelonLoader\Latest.log` schicken.
+**Was synchron ist:**
+
+| Funktion | Hinweis |
+|---|---|
+| Mitspieler sehen (Position, Name) | Namensschild über dem Kopf |
+| Uhrzeit und Wetter | kommen vom Host |
+| Schlafen und Zeit vergehen lassen | Die Zeit läuft erst weiter, wenn **beide** schlafen bzw. warten. Wer zuerst liegt, wartet auf den anderen. Wer aufwacht, weckt den anderen. |
+| Herumliegende Gegenstände | Beim Mitspieler liegt, was beim Host liegt. Aufheben und Ablegen sieht der andere. Hebt ihr gleichzeitig dasselbe auf, bekommt es nur einer. |
+| Durchsuchte Container | Durchsucht der eine einen Schrank, ist er beim anderen leer und als durchsucht markiert |
+| Feuer | Ein angezündeter Ofen oder ein Lagerfeuer brennt auch beim anderen |
+| Türen und Schlösser | Öffnen, Schließen, Aufbrechen |
+
+**Noch nicht synchron:** Tiere, Kämpfe, Kadaver, eigenes Inventar und Kleidung, Inhalt von Containern (nur „durchsucht“), Ernten und Herstellen. Der Mitspieler ist vorerst nur eine einfache Figur.
+
+**Gut zu wissen:**
+- Minimieren und Fensterwechsel sind während einer Sitzung erlaubt, das Spiel läuft weiter. Das Pausenmenü (Esc) hält das eigene Spiel aber an.
+- Nach dem Spielen bitte die Datei `MelonLoader\Latest.log` schicken, bei Problemen von **beiden** Spielern.
 
 ## Neue Mod-Version
 
@@ -65,7 +84,9 @@ Spiel beenden, die alte `TLDMultiplayer.dll` in `Mods` durch die neue ersetzen. 
 | Fenster geht kurz auf und wieder zu | .NET 6 Runtime fehlt (Schritt 2) |
 | `0 Mods loaded` | DLL liegt nicht in `Mods` oder ist blockiert (Schritt 6) |
 | Fehler oder Absturz | `MelonLoader\Latest.log` schicken. Nach einem TLD-Update die Mod vorerst aus `Mods` entfernen. |
-| Mitspieler wird getrennt, wenn einer das Spiel minimiert | Im Spiel unter Grafik/Anzeige den Modus **Randloses Fenster** statt Vollbild wählen (im Vollbild hält das Spiel beim Minimieren an) |
+| Mitspieler wird getrennt, wenn einer das Spiel minimiert | Sollte seit 0.0.2 nicht mehr passieren. Falls doch: im Spiel unter Grafik/Anzeige **Randloses Fenster** statt Vollbild wählen und das Log schicken |
+| „Version passt nicht“ / Verbindung wird abgelehnt | Beide brauchen exakt dieselbe `TLDMultiplayer.dll` |
+| Mitspieler unsichtbar | Seid ihr in derselben Region? Beide müssen einen Spielstand geladen haben (nicht im Hauptmenü). |
 | Virenscanner löscht `version.dll`/`winhttp.dll` | Datei wiederherstellen, Ausnahme für den Spielordner setzen |
 
 ## Entfernen
