@@ -104,6 +104,13 @@ namespace TLDMultiplayer.UI
                 }
             }
 
+            if ((state == NetworkSession.SessionState.Hosting || state == NetworkSession.SessionState.Joined) && PlayerSync.LocalScene != null)
+            {
+                // Uhrzeit und Wetter (2.5 / 2.6)
+                string world = WorldText(state == NetworkSession.SessionState.Hosting);
+                lines.Add(y => GUI.Label(Row(y), world));
+            }
+
             if (state != NetworkSession.SessionState.Idle)
                 lines.Add(y => { if (GUI.Button(new Rect(X + Padding, y, ButtonWidth, LineHeight - Gap), "Verlassen")) NetworkSession.Leave(); });
 
@@ -178,6 +185,17 @@ namespace TLDMultiplayer.UI
                 _toggleKey = KeyCode.F6;
             }
             return _toggleKey;
+        }
+
+        /// <summary>Eine Zeile mit eigener Uhrzeit/Wetter und beim Client zusätzlich der des Hosts.</summary>
+        private static string WorldText(bool isHost)
+        {
+            string own = TimeSync.TryReadLocal(out int day, out float time) ? $"Tag {day}, {TimeSync.Format(time)}" : "?";
+            string ownWeather = WeatherSync.TryReadLocal(out _, out var stage) ? stage.ToString() : "?";
+            if (isHost) return $"Uhrzeit {own}, Wetter {ownWeather}";
+            string host = TimeSync.HasHostTime ? $"Tag {TimeSync.HostDay}, {TimeSync.Format(TimeSync.HostNormalizedTime)}" : "?";
+            string hostWeather = WeatherSync.HasHostWeather ? $"{WeatherSync.HostStage}" : "?";
+            return $"Du: {own}, {ownWeather} | Host: {host}, {hostWeather}";
         }
     }
 }

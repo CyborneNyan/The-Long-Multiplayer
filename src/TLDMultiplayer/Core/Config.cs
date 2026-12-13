@@ -32,6 +32,10 @@ namespace TLDMultiplayer.Core
         private static MelonPreferences_Entry<float> _notInGameSendSeconds;
         private static MelonPreferences_Entry<float> _remoteHideAfterSeconds;
         private static MelonPreferences_Entry<float> _sceneSettleSeconds;
+        private static MelonPreferences_Entry<float> _timeSyncSeconds;
+        private static MelonPreferences_Entry<float> _timeSyncToleranceMinutes;
+        private static MelonPreferences_Entry<float> _weatherSyncSeconds;
+        private static MelonPreferences_Entry<float> _weatherTransitionSeconds;
 
         /// <summary>Zusätzliche Debug-Ausgaben im Log (Log.Debug). Standard: aus.</summary>
         public static bool DebugLogging => _debugLogging != null && _debugLogging.Value;
@@ -93,6 +97,18 @@ namespace TLDMultiplayer.Core
         /// <summary>Wartezeit (Sekunden) nach dem eigenen Szenenwechsel, bevor Mitspieler-Figuren erzeugt werden.</summary>
         public static float SceneSettleSeconds => _sceneSettleSeconds?.Value ?? 1f;
 
+        /// <summary>Abstand (Sekunden), in dem der Host die Uhrzeit sendet.</summary>
+        public static float TimeSyncSeconds => _timeSyncSeconds?.Value ?? 5f;
+
+        /// <summary>Weicht die Uhrzeit des Clients um mehr als so viele Spielminuten ab, wird sie übernommen.</summary>
+        public static float TimeSyncToleranceMinutes => _timeSyncToleranceMinutes?.Value ?? 2f;
+
+        /// <summary>Abstand (Sekunden), in dem der Host das Wetter sendet (bei Änderung sofort).</summary>
+        public static float WeatherSyncSeconds => _weatherSyncSeconds?.Value ?? 5f;
+
+        /// <summary>Übergangszeit (Sekunden), wenn der Client das Wetter des Hosts übernimmt.</summary>
+        public static float WeatherTransitionSeconds => _weatherTransitionSeconds?.Value ?? 10f;
+
         /// <summary>Einmal beim Start der Mod aufrufen, bevor Einstellungen gelesen werden.</summary>
         public static void Init()
         {
@@ -138,6 +154,14 @@ namespace TLDMultiplayer.Core
                 "Sekunden ohne Position, nach denen die Figur eines Mitspielers ausgeblendet wird");
             _sceneSettleSeconds = _category.CreateEntry("SceneSettleSeconds", 1f, "Wartezeit nach Szenenwechsel (s)",
                 "Sekunden nach dem eigenen Szenenwechsel, bevor Mitspieler-Figuren erzeugt werden");
+            _timeSyncSeconds = _category.CreateEntry("TimeSyncSeconds", 5f, "Uhrzeit senden (s)",
+                "Abstand in Sekunden, in dem der Host die Uhrzeit sendet");
+            _timeSyncToleranceMinutes = _category.CreateEntry("TimeSyncToleranceMinutes", 2f, "Uhrzeit-Toleranz (Spielminuten)",
+                "Ab dieser Abweichung in Spielminuten übernimmt der Client die Uhrzeit des Hosts");
+            _weatherSyncSeconds = _category.CreateEntry("WeatherSyncSeconds", 5f, "Wetter senden (s)",
+                "Abstand in Sekunden, in dem der Host das Wetter sendet (bei Änderung sofort)");
+            _weatherTransitionSeconds = _category.CreateEntry("WeatherTransitionSeconds", 10f, "Wetter-Übergang (s)",
+                "Übergangszeit in Sekunden, wenn der Client das Wetter des Hosts übernimmt");
 
             // Datei sofort schreiben, damit die Einträge in MelonPreferences.cfg sichtbar sind
             _category.SaveToFile(false);

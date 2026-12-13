@@ -24,6 +24,8 @@ namespace TLDMultiplayer.Core
             Log.Debug("Debug-Ausgaben sind aktiv");
             PlayerSync.Init();
             RemotePlayers.Init();
+            TimeSync.Init();
+            WeatherSync.Init();
         }
 
         // Wird von MelonLoader nach jedem Szenenwechsel aufgerufen
@@ -39,6 +41,8 @@ namespace TLDMultiplayer.Core
             NetworkSession.Update(Time.unscaledTime);
             PlayerSync.Update(Time.unscaledTime);
             RemotePlayers.Update();
+            TimeSync.Update(Time.unscaledTime);
+            WeatherSync.Update(Time.unscaledTime);
         }
 
         // Für IMGUI-Zeichnungen

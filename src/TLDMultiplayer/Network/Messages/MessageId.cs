@@ -31,5 +31,14 @@ namespace TLDMultiplayer.Network.Messages
         /// Leere Szene = „nicht im Spiel“ (Hauptmenü, Laden), dann alle Config.NotInGameSendSeconds gesendet; übrige Werte 0.
         /// </summary>
         PlayerState = 6,
+
+        /// <summary>Host → Client: Uhrzeit, alle Config.TimeSyncSeconds. Inhalt: int Tag, float Tageszeit (0 … 1, 0,5 = Mittag).</summary>
+        TimeState = 7,
+
+        /// <summary>
+        /// Host → Client: Wetter, bei Änderung sofort, sonst alle Config.WeatherSyncSeconds.
+        /// Inhalt: string Region (Außenregion des Hosts), int Wetterstufe (Il2Cpp.WeatherStage).
+        /// </summary>
+        WeatherState = 8,
     }
 }
