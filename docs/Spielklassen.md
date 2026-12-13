@@ -61,6 +61,15 @@ Weitere, noch nicht genutzt, aber für später interessant:
 - `GameManager.GetHeatSourceManagerComponent()`: `AddHeatSource/RemoveHeatSource(HeatSource)`, `m_HeatSources`.
 - Ohne `m_FX.TriggerStage` bleibt ein per `FireStateSet` gesetztes Feuer unsichtbar (Vermutung aus den Tests, im Spiel zu bestätigen).
 
+## Spielstände (Untersuchung 2026-12-13, für 3.10)
+
+- Ordner: `%LOCALAPPDATA%\Hinterland\TheLongDark\Survival`: je Spielstand **eine Datei** `sandboxN` (230–350 KB, komprimiert), Profil `profile_survival.<Build>`; im Elternordner `steam_autocloud.vdf` (Steam Cloud).
+- `PersistentDataPath` (statisch): `m_Path`, `m_PathSurvival`, `m_PathNoSync`, `m_PathNoSyncSurvival`, `SURVIVAL_PATH`, `GetPersistentDataPath()`, `CreatePersistentDataFolders()`.
+- `SaveGameSystem` (statisch): `SaveGame(string name, string sceneSaveName)`, `RestoreGame(string name)`, `GetCurrentSaveName()`, `SetCurrentSaveInfo(Episode, SaveSlotType, uint saveId, string savename)`, `LoadSceneData(string name, string sceneSaveName)`, `SaveGlobalData/RestoreGlobalData`, `GetSortedSaveSlots(Episode, SaveSlotType)`.
+- `SaveGameSlots` (statisch): `CopyData(string source, string dest, SaveSlotType)`, `CreateSlotFromData(string data, string filename, int compressedSize)`, `WriteSlotToDisk(string slotName)`, `TryLoadDataFromSlot<T>(string slot, string filename, ref T)`, `HasSaveSlot`, `GetUnusedGameId`, `ReInit`, `LoadAllSavedGameFiles`.
+- `SaveGameDataPC` (statisch): `SaveData/LoadData/DeleteData(string name)`, `GetFullPath(string name)`, `LoadDataFromPath(string path, ref string data, ref int size)`, `CompressAndWriteString`.
+- `Panel_MainMenu.OnLoadGame(SaveSlotType, int slotIndex)`, `OnLoadSaveSlot(...)`, `OnSandbox()`.
+
 ## Hauptmenü (1.6)
 
 - `Il2Cpp.Panel_MainMenu`: baut das Hauptmenü in `ConfigureMenu()` aus der Liste `m_MenuItems` (`List<Panel_MainMenu.MainMenuItem>`), einzeln über `AddMenuItem(MainMenuItem, int itemIndex)` in `m_BasicMenu` (`BasicMenu`).
