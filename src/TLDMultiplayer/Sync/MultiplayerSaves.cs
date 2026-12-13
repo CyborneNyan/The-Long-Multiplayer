@@ -195,8 +195,12 @@ namespace TLDMultiplayer.Sync
                 PersistentDataPath.m_PathSurvival = _originalPath;
                 Log.Info($"Multiplayer-Spielstand: Hauptmenü, Spiel speichert wieder nach '{_originalPath}' ('{_activeSave}' bleibt im Ordner {FolderName})");
                 // Liste der Spielstände für die Laden-Auswahl neu einlesen (sonst stammt sie aus dem Multiplayer-Ordner)
+                // ReInit leert die Liste nur; neu befüllt wird sie erst durch LoadAllSavedGameFiles
+                // (Test 2026-12-13: nur ReInit → Laden-Liste im Hauptmenü leer, nur „Neu“ wählbar)
+                int before = SaveGameSlots.GetNumSaveSlotsInUse();
                 SaveGameSlots.ReInit();
-                Log.Debug("Multiplayer-Spielstand: Spielstand-Liste neu eingelesen (SaveGameSlots.ReInit)");
+                SaveGameSlots.LoadAllSavedGameFiles();
+                Log.Info($"Multiplayer-Spielstand: Spielstand-Liste neu eingelesen ({before} → {SaveGameSlots.GetNumSaveSlotsInUse()} Spielstände)");
             }
             catch (Exception ex)
             {
