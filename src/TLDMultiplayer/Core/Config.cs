@@ -26,6 +26,7 @@ namespace TLDMultiplayer.Core
         private static MelonPreferences_Entry<float> _connectTimeoutSeconds;
         private static MelonPreferences_Entry<float> _playerSendRate;
         private static MelonPreferences_Entry<float> _playerDebugLogSeconds;
+        private static MelonPreferences_Entry<bool> _showNameTags;
 
         /// <summary>Zusätzliche Debug-Ausgaben im Log (Log.Debug). Standard: aus.</summary>
         public static bool DebugLogging => _debugLogging != null && _debugLogging.Value;
@@ -69,6 +70,9 @@ namespace TLDMultiplayer.Core
         /// <summary>Abstand (Sekunden) der Debug-Logzeilen zu empfangenen Spielerzuständen.</summary>
         public static float PlayerDebugLogSeconds => _playerDebugLogSeconds?.Value ?? 2f;
 
+        /// <summary>Namen und Entfernung über den Mitspielern anzeigen.</summary>
+        public static bool ShowNameTags => _showNameTags?.Value ?? true;
+
         /// <summary>Einmal beim Start der Mod aufrufen, bevor Einstellungen gelesen werden.</summary>
         public static void Init()
         {
@@ -102,6 +106,8 @@ namespace TLDMultiplayer.Core
                 "Wie oft pro Sekunde Position und Blickrichtung gesendet werden");
             _playerDebugLogSeconds = _category.CreateEntry("PlayerDebugLogSeconds", 2f, "Debug-Log Spielerzustand (s)",
                 "Abstand in Sekunden der Debug-Logzeilen zu empfangenen Spielerzuständen");
+            _showNameTags = _category.CreateEntry("ShowNameTags", true, "Namen anzeigen",
+                "Namen und Entfernung über den Mitspielern anzeigen");
 
             // Datei sofort schreiben, damit die Einträge in MelonPreferences.cfg sichtbar sind
             _category.SaveToFile(false);

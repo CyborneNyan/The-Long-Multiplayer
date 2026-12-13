@@ -22,4 +22,11 @@ Weitere, noch nicht genutzt, aber für später interessant:
 - `GetInventoryComponent()`, `GetConditionComponent()`, `GetSpawnRegionManager()`
 - `TryGetCurrentRegionName(...)`, `IsOutDoorsScene(...)`
 
+## Eigene Objekte in der Spielwelt (2.2)
+
+- Platzhalter-Figur: `GameObject.CreatePrimitive(PrimitiveType.Capsule)`, Collider entfernt. Unity zerstört sie bei einem Szenenwechsel, `Sync\RemotePlayers.cs` erzeugt sie dann neu.
+- Noch im Spiel zu prüfen: welcher Shader das Standard-Material bekommt (wird beim Erzeugen geloggt) und ob die Kapsel richtig dargestellt wird (nicht pink/unsichtbar); ob `GetPlayerTransform().position` auf Höhe der Füße liegt (sonst schwebt oder versinkt die Figur).
+
+Bestätigt im Test zu zweit (2026-12-13): `m_ActiveScene` wechselt beim Verlassen eines Gebäudes (z. B. `SafeHouseA` → Außenregion).
+
 Noch im Spiel zu bestätigen (Test 2.1): ob `m_ActiveScene` beim Betreten von Gebäuden wechselt und ob die Kamera-Drehung der Blickrichtung des Spielers entspricht.

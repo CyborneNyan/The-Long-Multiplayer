@@ -23,6 +23,7 @@ namespace TLDMultiplayer.Core
             Log.Info($"DebugLogging: {(Config.DebugLogging ? "an" : "aus")}");
             Log.Debug("Debug-Ausgaben sind aktiv");
             PlayerSync.Init();
+            RemotePlayers.Init();
         }
 
         // Wird von MelonLoader nach jedem Szenenwechsel aufgerufen
@@ -37,11 +38,13 @@ namespace TLDMultiplayer.Core
             LobbyWindow.Update();
             NetworkSession.Update(Time.unscaledTime);
             PlayerSync.Update(Time.unscaledTime);
+            RemotePlayers.Update();
         }
 
         // Für IMGUI-Zeichnungen
         public override void OnGUI()
         {
+            RemotePlayers.DrawNameTags();
             LobbyWindow.Draw();
         }
 
