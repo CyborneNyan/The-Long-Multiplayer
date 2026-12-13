@@ -19,6 +19,7 @@ namespace TLDMultiplayer.Core
         {
             Log.Init(LoggerInstance);
             Config.Init();
+            SaveProbe.ApplyEarly();
             Log.Info($"geladen (Version {Info.Version})");
             Log.Info($"DebugLogging: {(Config.DebugLogging ? "an" : "aus")}");
             Log.Debug("Debug-Ausgaben sind aktiv");
@@ -55,6 +56,7 @@ namespace TLDMultiplayer.Core
             DoorSync.Update(Time.unscaledTime);
             UI.MultiplayerMenu.Update(Time.unscaledTime);
             UI.PauseMenuEntry.Update(Time.unscaledTime);
+            SaveProbe.Update();
         }
 
         // Für IMGUI-Zeichnungen

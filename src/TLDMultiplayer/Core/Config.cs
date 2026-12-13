@@ -15,6 +15,8 @@ namespace TLDMultiplayer.Core
         private static MelonPreferences_Entry<bool> _debugLogging;
         private static MelonPreferences_Entry<string> _lobbyWindowKey;
         private static MelonPreferences_Entry<bool> _debugWindow;
+        private static MelonPreferences_Entry<bool> _saveProbe;
+        private static MelonPreferences_Entry<bool> _saveProbeMultiplayerFolder;
         private static MelonPreferences_Entry<int> _maxPlayers;
         private static MelonPreferences_Entry<int> _p2pChannel;
         private static MelonPreferences_Entry<float> _lobbyPollSeconds;
@@ -59,6 +61,12 @@ namespace TLDMultiplayer.Core
 
         /// <summary>Roadmap 1.10: Lobby-Fenster (F6) nur zur Fehlersuche. Standard: aus, die Taste tut dann nichts.</summary>
         public static bool DebugWindow => _debugWindow != null && _debugWindow.Value;
+
+        /// <summary>Roadmap 3.10.1: Aufbau des Spielstands beim ersten Speichern ins Log schreiben (nur lesen). Standard: aus.</summary>
+        public static bool SaveProbe => _saveProbe != null && _saveProbe.Value;
+
+        /// <summary>Roadmap 3.10.1: Survival-Spielstände beim Start in den Ordner „Multiplayer“ umlenken (nur Test). Standard: aus.</summary>
+        public static bool SaveProbeMultiplayerFolder => _saveProbeMultiplayerFolder != null && _saveProbeMultiplayerFolder.Value;
 
         /// <summary>Maximale Spielerzahl einer Lobby (inklusive Host).</summary>
         public static int MaxPlayers => _maxPlayers?.Value ?? 2;
@@ -172,6 +180,10 @@ namespace TLDMultiplayer.Core
                 "Taste zum Öffnen/Schließen des Lobby-Fensters (Unity-KeyCode-Name, z. B. F6)");
             _debugWindow = _category.CreateEntry("DebugWindow", false, "Lobby-Fenster (Fehlersuche)",
                 "Lobby-Fenster per Taste (LobbyWindowKey) öffnen, nur zur Fehlersuche (true = an, false = aus). Normal: Multiplayer im Haupt- und Pausenmenü");
+            _saveProbe = _category.CreateEntry("SaveProbe", false, "Spielstand-Erkundung",
+                "Test 3.10.1: Aufbau des Spielstands beim ersten Speichern ins Log schreiben, nur lesen (true = an)");
+            _saveProbeMultiplayerFolder = _category.CreateEntry("SaveProbeMultiplayerFolder", false, "Test: Multiplayer-Ordner",
+                "Test 3.10.1: Survival-Spielstände ab Spielstart nur im Ordner Multiplayer lesen und speichern, normale bleiben unberührt (true = an)");
             _maxPlayers = _category.CreateEntry("MaxPlayers", 2, "Maximale Spieler",
                 "Maximale Spielerzahl einer Lobby inklusive Host");
             _p2pChannel = _category.CreateEntry("P2PChannel", 0, "P2P-Kanal",
