@@ -21,7 +21,7 @@ namespace TLDMultiplayer.Sync
     /// </summary>
     public static class SaveProbe
     {
-        public const string MultiplayerFolderName = "Multiplayer";
+        public const string MultiplayerFolderName = MultiplayerSaves.FolderName;
 
         private static bool _dumped;
         private static string _pendingSlot;
@@ -137,14 +137,8 @@ namespace TLDMultiplayer.Sync
             Dump(slot);
         }
 
-        /// <summary>Ordner „Multiplayer“ neben dem Survival-Ordner.</summary>
-        public static string MultiplayerPath(string survivalPath)
-        {
-            if (string.IsNullOrEmpty(survivalPath)) return null;
-            string trimmed = survivalPath.TrimEnd('/', '\\');
-            string parent = Path.GetDirectoryName(trimmed);
-            return string.IsNullOrEmpty(parent) ? null : Path.Combine(parent, MultiplayerFolderName);
-        }
+        /// <summary>Ordner „Multiplayer“ neben dem Survival-Ordner (gemeinsam mit MultiplayerSaves).</summary>
+        public static string MultiplayerPath(string survivalPath) => MultiplayerSaves.FolderFor(survivalPath);
 
         private static void LogPaths(string when)
         {

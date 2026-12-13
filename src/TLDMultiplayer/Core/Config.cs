@@ -17,6 +17,7 @@ namespace TLDMultiplayer.Core
         private static MelonPreferences_Entry<bool> _debugWindow;
         private static MelonPreferences_Entry<bool> _saveProbe;
         private static MelonPreferences_Entry<bool> _saveProbeMultiplayerFolder;
+        private static MelonPreferences_Entry<bool> _multiplayerSaveDebugTrigger;
         private static MelonPreferences_Entry<int> _maxPlayers;
         private static MelonPreferences_Entry<int> _p2pChannel;
         private static MelonPreferences_Entry<float> _lobbyPollSeconds;
@@ -67,6 +68,9 @@ namespace TLDMultiplayer.Core
 
         /// <summary>Roadmap 3.10.1: Survival-Spielstände beim Start in den Ordner „Multiplayer“ umlenken (nur Test). Standard: aus.</summary>
         public static bool SaveProbeMultiplayerFolder => _saveProbeMultiplayerFolder != null && _saveProbeMultiplayerFolder.Value;
+
+        /// <summary>Roadmap 3.10.2: Spielstand auch ohne Partner in den Multiplayer-Ordner kopieren und dorthin speichern (nur Test). Standard: aus.</summary>
+        public static bool MultiplayerSaveDebugTrigger => _multiplayerSaveDebugTrigger != null && _multiplayerSaveDebugTrigger.Value;
 
         /// <summary>Maximale Spielerzahl einer Lobby (inklusive Host).</summary>
         public static int MaxPlayers => _maxPlayers?.Value ?? 2;
@@ -184,6 +188,8 @@ namespace TLDMultiplayer.Core
                 "Test 3.10.1: Aufbau des Spielstands beim ersten Speichern ins Log schreiben, nur lesen (true = an)");
             _saveProbeMultiplayerFolder = _category.CreateEntry("SaveProbeMultiplayerFolder", false, "Test: Multiplayer-Ordner",
                 "Test 3.10.1: Survival-Spielstände ab Spielstart nur im Ordner Multiplayer lesen und speichern, normale bleiben unberührt (true = an)");
+            _multiplayerSaveDebugTrigger = _category.CreateEntry("MultiplayerSaveDebugTrigger", false, "Test: Multiplayer-Spielstand",
+                "Test 3.10.2: Spielstand auch ohne Partner beim Betreten des Spiels in den Ordner Multiplayer kopieren und dorthin speichern (true = an)");
             _maxPlayers = _category.CreateEntry("MaxPlayers", 2, "Maximale Spieler",
                 "Maximale Spielerzahl einer Lobby inklusive Host");
             _p2pChannel = _category.CreateEntry("P2PChannel", 0, "P2P-Kanal",

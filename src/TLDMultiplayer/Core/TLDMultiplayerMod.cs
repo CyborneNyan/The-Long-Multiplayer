@@ -57,6 +57,7 @@ namespace TLDMultiplayer.Core
             UI.MultiplayerMenu.Update(Time.unscaledTime);
             UI.PauseMenuEntry.Update(Time.unscaledTime);
             SaveProbe.Update();
+            MultiplayerSaves.Update(Time.unscaledTime);
         }
 
         // Für IMGUI-Zeichnungen

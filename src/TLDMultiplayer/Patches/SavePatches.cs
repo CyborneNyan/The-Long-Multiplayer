@@ -7,7 +7,7 @@ using SaveGameSystem = Il2Cpp.SaveGameSystem;
 namespace TLDMultiplayer.Patches
 {
     /// <summary>
-    /// Roadmap 3.10.1: Erkundung des Speichersystems. Die Logik liegt in Sync\SaveProbe.cs.
+    /// Roadmap 3.10.1/3.10.2: Speichersystem. Die Logik liegt in Sync\SaveProbe.cs.
     /// </summary>
     [HarmonyPatch(typeof(PersistentDataPath), nameof(PersistentDataPath.Init))]
     internal static class PersistentDataPathInitPatch
@@ -25,7 +25,11 @@ namespace TLDMultiplayer.Patches
     [HarmonyPatch(typeof(SaveGameSystem), nameof(SaveGameSystem.OnSaveCompleted))]
     internal static class SaveCompletedPatch
     {
-        private static void Postfix(string name, int compressedSizeBytes) => SaveProbe.OnSlotSaved("OnSaveCompleted", name, compressedSizeBytes);
+        private static void Postfix(string name, int compressedSizeBytes)
+        {
+            SaveProbe.OnSlotSaved("OnSaveCompleted", name, compressedSizeBytes);
+            MultiplayerSaves.OnSaveCompleted(name);
+        }
     }
 
     [HarmonyPatch(typeof(SaveGameSlots), nameof(SaveGameSlots.WriteSlotToDisk), new[] { typeof(string) })]
