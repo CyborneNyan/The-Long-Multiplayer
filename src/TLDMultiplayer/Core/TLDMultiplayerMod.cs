@@ -53,6 +53,7 @@ namespace TLDMultiplayer.Core
             ItemSync.Update(Time.unscaledTime);
             FireSync.Update(Time.unscaledTime);
             DoorSync.Update(Time.unscaledTime);
+            UI.MultiplayerMenu.Update(Time.unscaledTime);
         }
 
         // Für IMGUI-Zeichnungen

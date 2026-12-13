@@ -78,6 +78,13 @@ Weitere, noch nicht genutzt, aber für später interessant:
 - `BasicMenu.AddItem(string id, int value, int itemIndex, string labelText, string descriptionText, string secondaryText, Action onClickAction, Color tintNormal, Color tintHighlight)`, `Refresh()`, `HasActiveItemByID(string)`.
 - Die Mod fügt vor `ConfigureMenu` einen Eintrag mit eigenem Typ-Wert (100) vor „Beenden“ ein und liefert dafür in `GetActionFromType` die Aktion (`UI\MainMenuEntry.cs`). Ob das Label (`m_LabelLocalizationId` = „Multiplayer“, kein Lokalisierungsschlüssel) und die Mausbedienung so funktionieren, ist im Spiel zu prüfen.
 
+## Multiplayer-Untermenü (1.8)
+
+- Aufbau über `BasicMenu.Reset()`, `AddItem(...)` je Eintrag, `SetBackAction(Action)` (Esc/Zurück), `Refresh()`, `SetItemSelectable(int, bool)`, `SetItemSelected(int)`, `GetSelectedItemIndex()`. Farben aus `m_ButtonTextColor_Normal`/`_Hover`.
+- Label und Beschreibung werden als Klartext angezeigt (unbekannte Übersetzungs-IDs erscheinen unverändert, Test 1.6).
+- Klick-Aktionen werden erst im nächsten Frame ausgeführt, damit das Menü nicht während der Klick-Verarbeitung umgebaut wird.
+- Wiederherstellen: `SetBackAction(null)`, `Reset()`, `Panel_MainMenu.ConfigureMenu()`. Weiter zur Spielstand-Auswahl: `Panel_MainMenu.OnSandbox()`.
+
 ## Fokus / Minimieren
 
 - `GameManager.OnApplicationFocus(bool focusStatus)` und `GameManager.PauseWhenFocusLost(bool focusLost)` (statisch) halten das Spiel bei Fokusverlust an. Während einer Sitzung werden beide übersprungen (`Patches\FocusPatch.cs`).

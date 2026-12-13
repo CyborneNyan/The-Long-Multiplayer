@@ -8,7 +8,7 @@ using Panel_MainMenu = Il2Cpp.Panel_MainMenu;
 namespace TLDMultiplayer.UI
 {
     /// <summary>
-    /// Roadmap 1.6: Eintrag „Multiplayer“ im Hauptmenü, öffnet das Lobby-Fenster (F6 bleibt).
+    /// Roadmap 1.6: Eintrag „Multiplayer“ im Hauptmenü, öffnet das Multiplayer-Untermenü (1.8, UI\MultiplayerMenu.cs).
     /// Das Spiel baut das Hauptmenü in Panel_MainMenu.ConfigureMenu aus der Liste m_MenuItems; jeder Eintrag hat einen
     /// MainMenuItemType. Die Mod fügt vor „Beenden“ einen Eintrag mit eigenem Typ-Wert ein und setzt nach dem Aufbau
     /// im BasicMenu-Eintrag (BasicMenuItemModel) Klick-Aktion und Beschreibung. Spielklassen siehe docs\Spielklassen.md.
@@ -21,6 +21,7 @@ namespace TLDMultiplayer.UI
         private const string Description = "Zusammen mit Steam-Freunden spielen: hosten oder beitreten.";
 
         private static Il2CppSystem.Action _action;
+        private static Panel_MainMenu _panel;
         private static bool _loggedAdded;
 
         internal static void BeforeConfigure(Panel_MainMenu panel)
@@ -59,6 +60,7 @@ namespace TLDMultiplayer.UI
         {
             try
             {
+                _panel = panel;
                 var models = panel?.m_BasicMenu?.m_ItemModelList;
                 if (models == null) return;
                 foreach (var model in models)
@@ -83,7 +85,7 @@ namespace TLDMultiplayer.UI
         private static void OnClick()
         {
             Log.Info("Hauptmenü: Multiplayer gewählt");
-            LobbyWindow.Open();
+            MultiplayerMenu.Open(_panel);
         }
     }
 }

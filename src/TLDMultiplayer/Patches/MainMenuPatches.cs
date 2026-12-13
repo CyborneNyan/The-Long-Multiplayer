@@ -10,8 +10,17 @@ namespace TLDMultiplayer.Patches
     [HarmonyPatch(typeof(Panel_MainMenu), nameof(Panel_MainMenu.ConfigureMenu))]
     internal static class MainMenuConfigurePatch
     {
-        private static void Prefix(Panel_MainMenu __instance) => MainMenuEntry.BeforeConfigure(__instance);
+        // Solange das Multiplayer-Untermenü offen ist, das Hauptmenü nicht neu aufbauen (würde es überschreiben)
+        private static bool Prefix(Panel_MainMenu __instance)
+        {
+            if (MultiplayerMenu.IsOpen) return false;
+            MainMenuEntry.BeforeConfigure(__instance);
+            return true;
+        }
 
-        private static void Postfix(Panel_MainMenu __instance) => MainMenuEntry.AfterConfigure(__instance);
+        private static void Postfix(Panel_MainMenu __instance)
+        {
+            if (!MultiplayerMenu.IsOpen) MainMenuEntry.AfterConfigure(__instance);
+        }
     }
 }
