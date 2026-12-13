@@ -10,7 +10,7 @@ namespace TLDMultiplayer.Sync
 {
     /// <summary>
     /// Roadmap 2.2: Mitspieler als Platzhalter-Figur (Kapsel ohne Kollision) mit Namen darstellen.
-    /// Position und Blickrichtung kommen aus PlayerSync; Glätten folgt in 2.3, Szenenwechsel gründlich in 2.4.
+    /// Position und Blickrichtung kommen geglättet aus PlayerSync (2.3); Szenenwechsel gründlich in 2.4.
     /// </summary>
     public static class RemotePlayers
     {
@@ -62,9 +62,11 @@ namespace TLDMultiplayer.Sync
                     {
                         // Nach einem Szenenwechsel hat Unity die Figur zerstört: neu erzeugen
                         if (view.Figure == null) view.Figure = CreateFigure(id);
+                        // Geglättet und leicht verzögert anzeigen (Roadmap 2.3)
+                        state.Sample(Time.unscaledTime - Config.InterpolationDelay, out Vector3 position, out float yaw);
                         // Kapsel-Mitte liegt auf halber Höhe über den Füßen
-                        view.Figure.transform.position = state.Position + Vector3.up * (FigureHeight / 2f);
-                        view.Figure.transform.rotation = Quaternion.Euler(0f, state.Yaw, 0f);
+                        view.Figure.transform.position = position + Vector3.up * (FigureHeight / 2f);
+                        view.Figure.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
                     }
 
                     if (view.Visible != show)

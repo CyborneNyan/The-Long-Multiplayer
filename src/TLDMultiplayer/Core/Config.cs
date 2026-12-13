@@ -27,6 +27,8 @@ namespace TLDMultiplayer.Core
         private static MelonPreferences_Entry<float> _playerSendRate;
         private static MelonPreferences_Entry<float> _playerDebugLogSeconds;
         private static MelonPreferences_Entry<bool> _showNameTags;
+        private static MelonPreferences_Entry<float> _interpolationDelay;
+        private static MelonPreferences_Entry<float> _teleportDistance;
 
         /// <summary>Zusätzliche Debug-Ausgaben im Log (Log.Debug). Standard: aus.</summary>
         public static bool DebugLogging => _debugLogging != null && _debugLogging.Value;
@@ -73,6 +75,12 @@ namespace TLDMultiplayer.Core
         /// <summary>Namen und Entfernung über den Mitspielern anzeigen.</summary>
         public static bool ShowNameTags => _showNameTags?.Value ?? true;
 
+        /// <summary>Mitspieler werden um so viele Sekunden verzögert angezeigt, damit zwischen zwei Positionen geglättet werden kann.</summary>
+        public static float InterpolationDelay => _interpolationDelay?.Value ?? 0.15f;
+
+        /// <summary>Springt ein Mitspieler weiter als so viele Meter, wird die Figur direkt umgesetzt statt zu gleiten.</summary>
+        public static float TeleportDistance => _teleportDistance?.Value ?? 10f;
+
         /// <summary>Einmal beim Start der Mod aufrufen, bevor Einstellungen gelesen werden.</summary>
         public static void Init()
         {
@@ -108,6 +116,10 @@ namespace TLDMultiplayer.Core
                 "Abstand in Sekunden der Debug-Logzeilen zu empfangenen Spielerzuständen");
             _showNameTags = _category.CreateEntry("ShowNameTags", true, "Namen anzeigen",
                 "Namen und Entfernung über den Mitspielern anzeigen");
+            _interpolationDelay = _category.CreateEntry("InterpolationDelay", 0.15f, "Glättung Verzögerung (s)",
+                "Verzögerung in Sekunden, mit der Mitspieler geglättet angezeigt werden");
+            _teleportDistance = _category.CreateEntry("TeleportDistance", 10f, "Teleport ab (m)",
+                "Ab dieser Sprungweite in Metern wird die Figur direkt umgesetzt");
 
             // Datei sofort schreiben, damit die Einträge in MelonPreferences.cfg sichtbar sind
             _category.SaveToFile(false);

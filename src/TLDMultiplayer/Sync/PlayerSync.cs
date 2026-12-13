@@ -16,9 +16,56 @@ namespace TLDMultiplayer.Sync
     /// </summary>
     public static class PlayerSync
     {
+        /// <summary>Eine empfangene Position mit Ankunftszeit (für die Glättung, Roadmap 2.3).</summary>
+        public struct Snapshot
+        {
+            public float Time;
+            public Vector3 Position;
+            public float Yaw;
+        }
+
+        // Höchstzahl gemerkter Positionen pro Mitspieler (bei 10/s reicht das für 2 s)
+        private const int MaxSnapshots = 20;
+
         /// <summary>Zuletzt empfangener Zustand eines Mitspielers.</summary>
         public sealed class RemoteState
         {
+            /// <summary>Letzte Positionen, älteste zuerst.</summary>
+            public readonly List<Snapshot> Snapshots = new List<Snapshot>();
+
+            /// <summary>
+            /// Geglättete Position und Drehung zum Zeitpunkt renderTime (= jetzt − InterpolationDelay).
+            /// Zwischen zwei bekannten Positionen wird überblendet; fehlen neuere, bleibt die Figur auf der letzten stehen.
+            /// </summary>
+            public void Sample(float renderTime, out Vector3 position, out float yaw)
+            {
+                position = Position;
+                yaw = Yaw;
+                int count = Snapshots.Count;
+                if (count == 0) return;
+
+                if (renderTime <= Snapshots[0].Time)
+                {
+                    position = Snapshots[0].Position;
+                    yaw = Snapshots[0].Yaw;
+                    return;
+                }
+                for (int i = count - 1; i > 0; i--)
+                {
+                    Snapshot a = Snapshots[i - 1];
+                    Snapshot b = Snapshots[i];
+                    if (renderTime < a.Time) continue;
+                    if (renderTime >= b.Time) break; // neuer als alles Bekannte: auf der letzten stehen bleiben
+                    float t = (renderTime - a.Time) / Mathf.Max(b.Time - a.Time, 0.0001f);
+                    position = Vector3.Lerp(a.Position, b.Position, t);
+                    yaw = Mathf.LerpAngle(a.Yaw, b.Yaw, t);
+                    return;
+                }
+                Snapshot last = Snapshots[count - 1];
+                position = last.Position;
+                yaw = last.Yaw;
+            }
+
             public uint Sequence;
             public string Scene;
             public Vector3 Position;
@@ -120,8 +167,19 @@ namespace TLDMultiplayer.Sync
                 return; // verspätetes altes Paket
             }
 
-            if (state.Scene != null && state.Scene != scene)
+            bool sceneChanged = state.Scene != null && state.Scene != scene;
+            if (sceneChanged)
                 Log.Info($"PlayerSync: {sender} wechselt Szene {state.Scene} → {scene}");
+
+            // Szenenwechsel oder großer Sprung: nicht gleiten, sondern direkt umsetzen
+            if (sceneChanged || (state.Snapshots.Count > 0 &&
+                Vector3.Distance(state.Snapshots[state.Snapshots.Count - 1].Position, position) > Config.TeleportDistance))
+            {
+                if (!sceneChanged) Log.Debug($"PlayerSync: {sender} springt, Figur wird umgesetzt");
+                state.Snapshots.Clear();
+            }
+            state.Snapshots.Add(new Snapshot { Time = Time.unscaledTime, Position = position, Yaw = yaw });
+            if (state.Snapshots.Count > MaxSnapshots) state.Snapshots.RemoveAt(0);
 
             state.Sequence = sequence;
             state.Scene = scene;
