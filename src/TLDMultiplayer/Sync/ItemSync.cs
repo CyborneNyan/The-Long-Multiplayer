@@ -264,7 +264,8 @@ namespace TLDMultiplayer.Sync
             return best;
         }
 
-        private static string PrefabName(GearItem item)
+        /// <summary>Prefab-Name ohne "(Clone)", z. B. GEAR_CoffeeCup.</summary>
+        internal static string PrefabName(GearItem item)
         {
             string name = item.name ?? string.Empty;
             return name.EndsWith(CloneSuffix, StringComparison.Ordinal) ? name.Substring(0, name.Length - CloneSuffix.Length).Trim() : name;

@@ -42,6 +42,8 @@ namespace TLDMultiplayer.Core
         private static MelonPreferences_Entry<float> _fireSyncSeconds;
         private static MelonPreferences_Entry<float> _itemPlacementWatchSeconds;
         private static MelonPreferences_Entry<float> _itemMatchRadius;
+        private static MelonPreferences_Entry<float> _worldItemsDelaySeconds;
+        private static MelonPreferences_Entry<int> _worldItemsPerMessage;
         private static MelonPreferences_Entry<string> _fireLightFuelPrefab;
         private static MelonPreferences_Entry<float> _fireFuelThresholdSeconds;
 
@@ -129,6 +131,12 @@ namespace TLDMultiplayer.Core
         /// <summary>Radius (m), in dem ein aufgehobener Gegenstand gleichen Namens gesucht wird, wenn die GUID nicht passt.</summary>
         public static float ItemMatchRadius => _itemMatchRadius?.Value ?? 0.5f;
 
+        /// <summary>So lange müssen Host und Client in derselben Szene sein, bevor der Host seine Gegenstandsliste schickt (3.6).</summary>
+        public static float WorldItemsDelaySeconds => _worldItemsDelaySeconds?.Value ?? 3f;
+
+        /// <summary>Höchstens so viele Gegenstände je WorldItems-Nachricht (Rest in weiteren Teilen).</summary>
+        public static int WorldItemsPerMessage => _worldItemsPerMessage?.Value ?? 150;
+
         /// <summary>So lange nach dem Ablegen wird geprüft, ob der Gegenstand noch platziert (verschoben) wird.</summary>
         public static float ItemPlacementWatchSeconds => _itemPlacementWatchSeconds?.Value ?? 15f;
 
@@ -202,6 +210,10 @@ namespace TLDMultiplayer.Core
                 "Abstand, in dem vom Mitspieler durchsuchte Container in der eigenen Szene gesucht und geleert werden");
             _itemMatchRadius = _category.CreateEntry("ItemMatchRadius", 0.5f, "Item-Suchradius (m)",
                 "Radius, in dem ein vom Mitspieler aufgehobener Gegenstand gleichen Namens gesucht wird, wenn die Kennung nicht passt");
+            _worldItemsDelaySeconds = _category.CreateEntry("WorldItemsDelaySeconds", 3f, "Host-Welt nach (s)",
+                "So lange müssen Host und Client in derselben Szene sein, bevor der Host seine Gegenstandsliste schickt");
+            _worldItemsPerMessage = _category.CreateEntry("WorldItemsPerMessage", 150, "Gegenstände je Nachricht",
+                "Höchstens so viele Gegenstände je Nachricht der Host-Welt, der Rest folgt in weiteren Teilen");
             _itemPlacementWatchSeconds = _category.CreateEntry("ItemPlacementWatchSeconds", 15f, "Platzieren beobachten (s)",
                 "So lange nach dem Ablegen wird die Position des Gegenstands beobachtet und bei Änderung erneut gesendet");
             _fireLightFuelPrefab = _category.CreateEntry("FireLightFuelPrefab", "GEAR_Softwood", "Brennstoff zum Anzünden",

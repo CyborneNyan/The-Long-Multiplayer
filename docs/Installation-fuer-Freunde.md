@@ -65,6 +65,7 @@ Spiel beenden, die alte `TLDMultiplayer.dll` in `Mods` durch die neue ersetzen. 
 | Fenster geht kurz auf und wieder zu | .NET 6 Runtime fehlt (Schritt 2) |
 | `0 Mods loaded` | DLL liegt nicht in `Mods` oder ist blockiert (Schritt 6) |
 | Fehler oder Absturz | `MelonLoader\Latest.log` schicken. Nach einem TLD-Update die Mod vorerst aus `Mods` entfernen. |
+| Mitspieler wird getrennt, wenn einer das Spiel minimiert | Im Spiel unter Grafik/Anzeige den Modus **Randloses Fenster** statt Vollbild wählen (im Vollbild hält das Spiel beim Minimieren an) |
 | Virenscanner löscht `version.dll`/`winhttp.dll` | Datei wiederherstellen, Ausnahme für den Spielordner setzen |
 
 ## Entfernen

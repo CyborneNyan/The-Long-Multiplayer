@@ -1,6 +1,6 @@
 # Netzwerkprotokoll (Roadmap 1.3)
 
-Stand: 2026-12-13, Mod-Version 0.0.1, Protokoll-Version 11 (`Core\ModInfo.cs`).
+Stand: 2026-12-13, Mod-Version 0.0.1, Protokoll-Version 12 (`Core\ModInfo.cs`).
 
 ## Aufbau einer Nachricht
 
@@ -75,6 +75,8 @@ Alle zuverlässig, beide Richtungen. Je Objekt gilt der letzte Stand; beide merk
 - `ItemDropped` (15): Szene, GUID, Prefab-Name, Position, Drehung, `int` Menge, `float` Zustand → Gegenstand mit derselben GUID erzeugen bzw. verschieben. Nach dem Platzieren erneut gesendet.
 - `FireState` (16): Szene, GUID, Lagerfeuer ja/nein, Position, Drehung, `int` FireState (FullBurn/Blownout; Off nur bei neuen Lagerfeuern), `float` Restbrenndauer (s), `Fire.Serialize`, `Campfire.Serialize` → übernehmen, fehlendes Lagerfeuer erzeugen.
 - `DoorState` (17): Szene, Kennung, offen → öffnen/schließen. `LockState` (18): Szene, Kennung, `LockState` als int.
+- `FireState` wird auch beim Verbinden bzw. beim ersten Erfassen einer Szene für jedes schon brennende Feuer gesendet.
+- `WorldItems` (19, Host → Client, Roadmap 3.6): Szene, Teil, Teile gesamt, Anzahl, je Gegenstand Prefab-Name, Position, Drehung, Menge, Zustand. Gesendet, wenn beide `WorldItemsDelaySeconds` in derselben Szene sind; der Client entfernt Übriges und ergänzt Fehlendes (Abgleich über Name und Umkreis `ItemMatchRadius`).
 - Kennung (`Sync\WorldIds.cs`): GUID des Spiels oder `path:Szene|Wurzel#i/Kind#i/…`.
 
 ## Verbindungsabbrüche (Roadmap 1.5)

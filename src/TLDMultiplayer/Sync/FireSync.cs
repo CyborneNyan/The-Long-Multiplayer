@@ -49,6 +49,8 @@ namespace TLDMultiplayer.Sync
             _registered = true;
             _records = new SessionRecords("FireSync", Apply);
             MessageRouter.Register(MessageId.FireState, OnReceived);
+            // Neue Verbindung: Szene neu erfassen und dabei brennende Feuer senden (auch die aus dem Spielstand)
+            PeerConnections.Connected += id => _knownScene = null;
         }
 
         public static void Update(float now)
@@ -64,7 +66,7 @@ namespace TLDMultiplayer.Sync
         private static void Poll()
         {
             string scene = PlayerSync.LocalScene;
-            bool baseline = scene != _knownScene; // erste Prüfung in der Szene: nur merken, nichts senden
+            bool baseline = scene != _knownScene; // erste Prüfung in der Szene: merken, nur brennende Feuer senden
             if (baseline)
             {
                 _known.Clear();
@@ -84,7 +86,13 @@ namespace TLDMultiplayer.Sync
                 var now = new Known { State = fire.GetFireState(), Remaining = fire.GetRemainingLifeTimeSeconds() };
                 bool isNew = !_known.TryGetValue(guid, out Known before);
                 _known[guid] = now;
-                if (baseline || !connected) continue;
+                if (!connected) continue;
+                if (baseline)
+                {
+                    // Feuer, das schon brennt (z. B. aus dem Spielstand), sonst würde es nie übertragen (Test 2026-12-13)
+                    if (now.State == FireState.FullBurn) Send(fire, guid, scene, "brennt bereits");
+                    continue;
+                }
 
                 string reason = null;
                 if (isNew) reason = fire.m_Campfire != null ? "neues Lagerfeuer" : "neue Feuerstelle";

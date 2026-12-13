@@ -31,6 +31,7 @@ namespace TLDMultiplayer.Core
             ItemSync.Init();
             FireSync.Init();
             DoorSync.Init();
+            WorldItemSync.Init();
         }
 
         // Wird von MelonLoader nach jedem Szenenwechsel aufgerufen
@@ -53,6 +54,7 @@ namespace TLDMultiplayer.Core
             ItemSync.Update(Time.unscaledTime);
             FireSync.Update(Time.unscaledTime);
             DoorSync.Update(Time.unscaledTime);
+            WorldItemSync.Update(Time.unscaledTime);
         }
 
         // Für IMGUI-Zeichnungen

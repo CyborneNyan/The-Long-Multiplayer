@@ -107,9 +107,19 @@ namespace TLDMultiplayer.Network
         /// Solange eine Sitzung offen ist, läuft das Spiel auch minimiert/im Hintergrund weiter,
         /// damit Herzschlag und Positionen nicht ausbleiben (Roadmap 2.8). Danach alter Wert.
         /// </summary>
+        private static int _backgroundResets;
+
         private static void UpdateBackgroundMode()
         {
             bool wanted = State != SessionState.Idle;
+            if (wanted && _backgroundActive && !Application.runInBackground)
+            {
+                // Das Spiel hat den Wert zurückgesetzt (Test 2026-12-13: minimiert stand das Spiel trotz 2.8 still)
+                Application.runInBackground = true;
+                _backgroundResets++;
+                if (_backgroundResets == 1 || _backgroundResets % 100 == 0)
+                    Log.Warning($"Hintergrundbetrieb war vom Spiel ausgeschaltet worden, wieder an ({_backgroundResets}×)");
+            }
             if (wanted == _backgroundActive) return;
             _backgroundActive = wanted;
             if (wanted)

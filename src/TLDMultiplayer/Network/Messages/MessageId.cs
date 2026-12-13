@@ -84,5 +84,12 @@ namespace TLDMultiplayer.Network.Messages
 
         /// <summary>Beide Richtungen: Schloss-Zustand geändert, z. B. aufgebrochen (Roadmap 3.5). Inhalt: string Szene, string Kennung, int LockState.</summary>
         LockState = 18,
+
+        /// <summary>
+        /// Host → Client: herumliegende Gegenstände einer Szene beim Host (Roadmap 3.6, „Host-Welt gilt“).
+        /// Inhalt: string Szene, int Teil (ab 0), int Teile gesamt, int Anzahl, je Gegenstand:
+        /// string Prefab-Name, Vector3 Position, Quaternion Drehung, int Menge, float Zustand.
+        /// </summary>
+        WorldItems = 19,
     }
 }
