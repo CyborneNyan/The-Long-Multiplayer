@@ -70,6 +70,31 @@ Weitere, noch nicht genutzt, aber für später interessant:
 - `SaveGameDataPC` (statisch): `SaveData/LoadData/DeleteData(string name)`, `GetFullPath(string name)`, `LoadDataFromPath(string path, ref string data, ref int size)`, `CompressAndWriteString`.
 - `Panel_MainMenu.OnLoadGame(SaveSlotType, int slotIndex)`, `OnLoadSaveSlot(...)`, `OnSandbox()`.
 
+### Aufbau einer Spielstand-Datei (SaveProbe, Test 2026-12-13, 3.10.1)
+
+- Die Datei `sandboxN` ist komprimiert (etwa 320 KB). `SaveGameDataPC.LoadDataFromPath` liefert sie entpackt als JSON (etwa 330.000 Zeichen).
+- Oberste Ebene, Verwaltung: `m_InternalName` (`sandbox6`), `m_DisplayName` (Name im Spiel), `m_Timestamp`, `m_GameMode`, `m_GameId`, `m_InstalledOptionalContent`, `m_Version`, `m_Changelist`. Dazu `m_Dict` mit fast dem ganzen Inhalt.
+- `m_Dict` enthält einen Eintrag je Abschnitt:
+  - `boot`, `global` (etwa 19 KB, entpackt 53 KB), `info`, `sandbox_global`, `screenshot`;
+  - **je besuchtem Gebiet bzw. Innenraum ein eigener Eintrag**, z. B. `LakeRegion` (281 KB) und `SafeHouseA` (19 KB).
+- **Format jedes Eintrags:** Base64-Text, darin LZF-komprimiertes JSON (UTF-8). Erkennbar am ersten Byte `0x1F` (LZF: 32 Bytes unverändert), dahinter beginnt `{"m_…`. Ein eigener LZF-Entpacker steht in `Sync/SaveProbe.cs` (`LzfDecompress`).
+- Im Speicher sind die Abschnitte Objekte. `SaveGameSlots.SaveDataToSlot(slot, key, data)` bekommt `BootSaveGameFormat`, `GlobalSaveGameFormat`, `SceneSaveGameFormat` (je Szene), `InfoSaveGameFormat`, `SandboxConfig.SandboxSaveGameFormat` und `ScreenshotSaveGameFormat`.
+- **`global`** hat 90 Einträge. Die meisten sind JSON-Texte je System, sie mischen Charakter und Welt:
+  - **Charakter:**
+    - Inventar und Zustand: `m_Inventory_Serialized` (25 KB, `m_SerializedItems` 41 Gegenstände, `m_QuickSelectInstanceIDs`), `m_Condition_Serialized`, `m_Encumber_Serialized`, `m_Hunger_Serialized`, `m_Thirst_Serialized`, `m_Fatigue_Serialized`, `m_Freezing_Serialized`, `m_Rest_Serialized`, `m_WellFedSerialized`.
+    - Krankheiten und Verletzungen: Frostbite, FoodPoisoning, SprainPain, SprainedAnkle/-Wrist, BloodLoss, BrokenRib, Infection, InfectionRisk, Hypothermia, Dysentery, Burns, CabinFever, IntestinalParasites, Headache, EmergencyStim, EnergyBoost, Willpower, Fear, Anxiety.
+    - Position und Bewegung: `m_PlayerManagerSerialized` (`m_SaveGamePosition`, `m_SaveGameRotation`, Buffs), `m_PlayerMovementSerialized`, `m_PlayerClimbRopeSerialized`.
+    - Fähigkeiten und Fortschritt: `m_PlayerSkillsSerialized`, `m_SkillsManagerSerialized` (je Fähigkeit `m_Points`), `m_PlayerGameStatsSerialized`, `m_PanelStatsSerialized`, `m_LogSerialized` (Tagebuch), `m_MapDataSerialized` (Karte), `m_CollectionManagerSerialized`, `m_KnowledgeManagerSerialized`, `m_UnlockedBlueprintsSerialized`.
+  - **Welt:**
+    - Zeit und Wetter: `m_TimeOfDay_Serialized` (Uhrzeit, gespielte Stunden, Tageszähler), `m_Wind_Serialized`, `m_Weather_Serialized`, `m_WeatherTransition_Serialized`, `m_AuroraManagerSerialized`.
+    - Sonstiger Weltzustand: `m_SandboxManagerSerialized` (Missionen, Blackboard), `m_SnowPatchManagerSerialized`, `m_ChimneyDataSerialized`, `m_FlyOverSerialized`, `m_BearHuntReduxSerialized`, `m_RockCacheInfoSerialized`, `m_BeachcombingManagerSerialized` u. a.
+  - **Gemischt:** `m_GameManagerSerialized.m_SceneTransitionDataSerialized`. Es enthält die Szene, in die beim Laden gesprungen wird (`m_SceneSaveFilenameCurrent`, `m_LastOutdoorScene`), und `m_PosBeforeInteriorLoad`. Diese Angaben gehören zum Spieler, der lädt.
+- Einige Abschnitte, z. B. Condition, Hunger, Thirst, Fatigue und Encumber, lassen sich mit `System.Text.Json` nicht parsen. Vermutlich enthalten sie Werte wie `NaN` oder `Infinity`. Beim Austausch sollte man sie deshalb als unveränderten Text übernehmen und nicht neu erzeugen.
+- Kleidung steht nicht als eigener Abschnitt in `global`. Vermutlich liegt sie im Inventar als getragene Gegenstände; das ist noch zu prüfen.
+- Die Zustände von Containern, Gegenständen usw. liegen in den Szenen-Abschnitten (`LakeRegion`, `SafeHouseA` …), nicht in `global`.
+- **Speichern erkennen:** `SaveGameSystem.OnSaveCompleted(name, compressedSizeBytes)` wird zuverlässig aufgerufen, auch für Profil (`profile_survival.<Build>`) und Einstellungen (`settings_survival.<Build>`). `SaveGameSlots.HandleOnSlotSaved` und `WriteSlotToDisk(string)` wurden **nicht** ausgelöst.
+- Ablauf beim Szenenwechsel: zuerst das Profil, etwa 1 s später der Spielstand. Das Profil ist eine eigene Datei und gehört nicht zum Spielstand.
+
 ## Hauptmenü (1.6)
 
 - `Il2Cpp.Panel_MainMenu`: baut das Hauptmenü in `ConfigureMenu()` aus der Liste `m_MenuItems` (`List<Panel_MainMenu.MainMenuItem>`), einzeln über `AddMenuItem(MainMenuItem, int itemIndex)` in `m_BasicMenu` (`BasicMenu`).
