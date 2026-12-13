@@ -38,6 +38,7 @@ namespace TLDMultiplayer.Core
         private static MelonPreferences_Entry<float> _weatherTransitionSeconds;
         private static MelonPreferences_Entry<float> _stallSeconds;
         private static MelonPreferences_Entry<float> _restStartTimeoutSeconds;
+        private static MelonPreferences_Entry<float> _containerCheckSeconds;
 
         /// <summary>Zusätzliche Debug-Ausgaben im Log (Log.Debug). Standard: aus.</summary>
         public static bool DebugLogging => _debugLogging != null && _debugLogging.Value;
@@ -117,6 +118,9 @@ namespace TLDMultiplayer.Core
         /// <summary>Hat das gemeinsame Schlafen/Warten nach so vielen Sekunden nicht begonnen, gilt der Start als gescheitert.</summary>
         public static float RestStartTimeoutSeconds => _restStartTimeoutSeconds?.Value ?? 5f;
 
+        /// <summary>Abstand, in dem noch nicht angewendete durchsuchte Container der eigenen Szene gesucht werden.</summary>
+        public static float ContainerCheckSeconds => _containerCheckSeconds?.Value ?? 1f;
+
         /// <summary>Einmal beim Start der Mod aufrufen, bevor Einstellungen gelesen werden.</summary>
         public static void Init()
         {
@@ -174,6 +178,8 @@ namespace TLDMultiplayer.Core
                 "Stand das eigene Spiel länger still, werden die Verbindungs-Zeitlimits danach neu gestartet");
             _restStartTimeoutSeconds = _category.CreateEntry("RestStartTimeoutSeconds", 5f, "Schlaf-Start max. (s)",
                 "Sekunden, nach denen ein nicht begonnenes gemeinsames Schlafen/Warten als gescheitert gilt");
+            _containerCheckSeconds = _category.CreateEntry("ContainerCheckSeconds", 1f, "Container-Prüfung (s)",
+                "Abstand, in dem vom Mitspieler durchsuchte Container in der eigenen Szene gesucht und geleert werden");
 
             // Datei sofort schreiben, damit die Einträge in MelonPreferences.cfg sichtbar sind
             _category.SaveToFile(false);

@@ -1,6 +1,6 @@
 # Netzwerkprotokoll (Roadmap 1.3)
 
-Stand: 2026-12-13, Mod-Version 0.0.1, Protokoll-Version 6 (`Core\ModInfo.cs`).
+Stand: 2026-12-13, Mod-Version 0.0.1, Protokoll-Version 7 (`Core\ModInfo.cs`).
 
 ## Aufbau einer Nachricht
 
@@ -60,6 +60,13 @@ Alle zuverlässig gesendet.
 3. Host hat eigenen und fremden Wunsch → `RestStart` (`float` Stunden = kürzere Dauer) an den Client, beide starten gleichzeitig.
 4. Wer aufwacht bzw. fertig ist (auch geweckt oder abgebrochen) → `RestEnd`, der andere beendet sein Schlafen/Warten ebenfalls.
 Während des gemeinsamen Schlafens/Wartens wendet der Client keine Uhrzeit-Korrektur an; danach gleicht `TimeState` die Uhren wieder an.
+
+## Durchsuchte Container (Roadmap 3.2)
+
+`ContainerSearched` (13, zuverlässig): `string` Szene, `string` Container-GUID, `ulong` SteamID dessen, der durchsucht hat.
+- Wer einen Container durchsucht, schickt die Nachricht an den Mitspieler. Der leert ihn (sofort, wenn er in der Szene ist, sonst beim nächsten Betreten).
+- Beide merken sich die Einträge der Sitzung, jeder Eintrag wird nur einmal angewendet und nie beim Spieler, der selbst durchsucht hat.
+- Der Host schickt beim Verbinden eines Clients alle gemerkten Einträge; der Client vergisst seine Liste beim Trennen.
 
 ## Verbindungsabbrüche (Roadmap 1.5)
 

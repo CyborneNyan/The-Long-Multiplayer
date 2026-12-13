@@ -1,0 +1,185 @@
+using System;
+using System.Collections.Generic;
+using TLDMultiplayer.Core;
+using TLDMultiplayer.Network;
+using TLDMultiplayer.Network.Messages;
+using TLDMultiplayer.Network.Steam;
+using Container = Il2Cpp.Container;
+using ContainerManager = Il2Cpp.ContainerManager;
+using ObjectGuid = Il2Cpp.ObjectGuid;
+
+namespace TLDMultiplayer.Sync
+{
+    /// <summary>
+    /// Roadmap 3.2: durchsuchte Container synchron (entschieden 2026-12-13: beim anderen leeren, für die Sitzung merken).
+    /// Durchsucht ein Spieler einen Container, wird er beim Mitspieler als durchsucht markiert und geleert.
+    /// Der Inhalt selbst wird nicht übertragen (Items folgen in 3.3).
+    /// Beide Seiten merken sich die Einträge der Sitzung; der Host schickt beim Verbinden alle gemerkten Einträge.
+    /// Angewendet wird nur, was ein anderer durchsucht hat, und jeder Eintrag nur einmal pro Sitzung.
+    /// Spielklassen siehe docs\Spielklassen.md.
+    /// </summary>
+    public static class ContainerSync
+    {
+        private sealed class Entry
+        {
+            public string Scene;
+            public string Guid;
+            public ulong SearchedBy;
+            public bool Applied;
+            public bool NotFoundLogged;
+        }
+
+        // Schlüssel: Szene + "|" + GUID
+        private static readonly Dictionary<string, Entry> _entries = new Dictionary<string, Entry>();
+        private static float _lastCheck = float.NegativeInfinity;
+        private static bool _registered;
+
+        /// <summary>true, während die Mod selbst einen Container markiert (Patch soll das nicht melden).</summary>
+        public static bool Applying { get; private set; }
+
+        public static void Init()
+        {
+            if (_registered) return;
+            _registered = true;
+            MessageRouter.Register(MessageId.ContainerSearched, OnContainerSearched);
+            PeerConnections.Connected += OnPeerConnected;
+            PeerConnections.Removed += OnPeerRemoved;
+        }
+
+        /// <summary>Aus dem Patch: eigener Spieler hat einen Container durchsucht.</summary>
+        public static void OnLocalSearched(Container container)
+        {
+            if (Applying || container == null) return;
+            if (PeerConnections.GetConnected().Count == 0) return;
+            string scene = PlayerSync.LocalScene;
+            if (scene == null) return;
+            // Kurz nach einem Szenenwechsel markiert ggf. das Spiel selbst (Laden): nicht melden
+            if (UnityEngine.Time.unscaledTime - PlayerSync.LocalSceneChangedAt < Config.SceneSettleSeconds) return;
+
+            string guid = GetGuid(container);
+            if (string.IsNullOrEmpty(guid))
+            {
+                Log.Warning($"ContainerSync: durchsuchter Container '{container.name}' hat keine GUID, nicht gemeldet");
+                return;
+            }
+
+            string key = Key(scene, guid);
+            if (_entries.ContainsKey(key)) return;
+            ulong self = NetworkSession.LocalSteamId;
+            _entries[key] = new Entry { Scene = scene, Guid = guid, SearchedBy = self, Applied = true };
+            Log.Info($"ContainerSync: Container '{container.name}' in {scene} durchsucht ({guid}), an Mitspieler gemeldet");
+            SendToAll(Build(scene, guid, self));
+        }
+
+        /// <summary>Jeden Frame: gemerkte Einträge der eigenen Szene anwenden, sobald die Szene geladen ist.</summary>
+        public static void Update(float now)
+        {
+            if (_entries.Count == 0) return;
+            string scene = PlayerSync.LocalScene;
+            if (scene == null) return;
+            if (now - PlayerSync.LocalSceneChangedAt < Config.SceneSettleSeconds) return;
+            if (now - _lastCheck < Config.ContainerCheckSeconds) return;
+            _lastCheck = now;
+
+            foreach (Entry entry in _entries.Values)
+            {
+                if (entry.Applied || entry.Scene != scene) continue;
+                TryApply(entry);
+            }
+        }
+
+        // ---- Empfang ----
+
+        private static void OnContainerSearched(ulong sender, MessageReader reader)
+        {
+            string scene = reader.ReadString();
+            string guid = reader.ReadString();
+            ulong searchedBy = reader.ReadULong();
+            if (!PeerConnections.IsConnected(sender)) return;
+
+            string key = Key(scene, guid);
+            if (_entries.ContainsKey(key)) return;
+            bool own = searchedBy == NetworkSession.LocalSteamId;
+            _entries[key] = new Entry { Scene = scene, Guid = guid, SearchedBy = searchedBy, Applied = own };
+            if (own) return;
+
+            Log.Info($"ContainerSync: {NetworkSession.GetName(searchedBy)} hat in {scene} einen Container durchsucht ({guid})");
+            _lastCheck = float.NegativeInfinity; // in der eigenen Szene sofort anwenden
+        }
+
+        private static void OnPeerConnected(ulong steamId)
+        {
+            if (!PeerConnections.IsHost || _entries.Count == 0) return;
+            Log.Info($"ContainerSync: {_entries.Count} gemerkte durchsuchte Container an {NetworkSession.GetName(steamId)} geschickt");
+            foreach (Entry entry in _entries.Values)
+                SteamP2P.Send(steamId, Build(entry.Scene, entry.Guid, entry.SearchedBy), reliable: true);
+        }
+
+        private static void OnPeerRemoved(ulong steamId)
+        {
+            // Der Client vergisst beim Verlassen alles; beim nächsten Verbinden schickt der Host seine Liste.
+            if (PeerConnections.IsHost) return;
+            _entries.Clear();
+        }
+
+        // ---- Anwenden ----
+
+        private static void TryApply(Entry entry)
+        {
+            try
+            {
+                Container container = ContainerManager.FindContainerByGuid(entry.Guid);
+                if (container == null)
+                {
+                    if (!entry.NotFoundLogged)
+                    {
+                        entry.NotFoundLogged = true;
+                        Log.Warning($"ContainerSync: Container {entry.Guid} in {entry.Scene} nicht gefunden, versuche es weiter");
+                    }
+                    return;
+                }
+
+                Applying = true;
+                container.MarkAsInspected();
+                container.DestroyAllGear();
+                entry.Applied = true;
+                Log.Info($"ContainerSync: Container '{container.name}' in {entry.Scene} als durchsucht markiert und geleert (durchsucht von {NetworkSession.GetName(entry.SearchedBy)})");
+            }
+            catch (Exception ex)
+            {
+                entry.Applied = true; // nicht jede Sekunde erneut scheitern
+                Log.Error($"ContainerSync: Container {entry.Guid} konnte nicht angewendet werden", ex);
+            }
+            finally
+            {
+                Applying = false;
+            }
+        }
+
+        // ---- Hilfen ----
+
+        private static string GetGuid(Container container)
+        {
+            try
+            {
+                return ObjectGuid.GetGuidFromGameObject(container.gameObject);
+            }
+            catch (Exception ex)
+            {
+                Log.Error("ContainerSync: GUID konnte nicht gelesen werden", ex);
+                return null;
+            }
+        }
+
+        private static byte[] Build(string scene, string guid, ulong searchedBy) =>
+            new MessageWriter(MessageId.ContainerSearched).WriteString(scene).WriteString(guid).WriteULong(searchedBy).ToArray();
+
+        private static void SendToAll(byte[] data)
+        {
+            foreach (ulong id in PeerConnections.GetConnected())
+                SteamP2P.Send(id, data, reliable: true);
+        }
+
+        private static string Key(string scene, string guid) => scene + "|" + guid;
+    }
+}

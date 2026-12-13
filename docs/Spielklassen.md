@@ -46,6 +46,13 @@ Weitere, noch nicht genutzt, aber für später interessant:
 - Bestätigt (Test 2026-12-13): verzögerter Aufruf von `DoRest` startet den Schlaf normal; `EndSleeping(false)` weckt auf. Das Spiel lehnt Schlafen bei zu wenig Müdigkeit erst innerhalb von `DoRest` ab.
 - Noch im Spiel zu bestätigen: ob `DoPassTime` nach verzögertem Aufruf normal startet und ob `EndSleeping(false)` bzw. `PassTime.End()` sauber aufwecken.
 
+## Container (3.2)
+
+- `Il2Cpp.Container`: `MarkAsInspected()` (beim Durchsuchen, gepatcht in `Patches\ContainerPatches.cs`), `IsInspected()` (bool), Feld `m_Inspected` (bool), `DestroyAllGear()` (leert), `IsEmpty()`, `GetItems`, `BeginContainerOpen`/`BeginContainerClose`.
+- `ContainerManager.FindContainerByGuid(string)` → `Container`; auch `FindContainerByPosition`.
+- `ObjectGuid.GetGuidFromGameObject(GameObject)` → `string` (feste Kennung eines Objekts im Spielstand).
+- Noch im Spiel zu bestätigen: ob die GUID eines Containers in verschiedenen Spielständen gleich ist und ob das Spiel `MarkAsInspected` auch beim Laden aufruft.
+
 ## Eigene Objekte in der Spielwelt (2.2)
 
 - Platzhalter-Figur: `GameObject.CreatePrimitive(PrimitiveType.Capsule)`, Collider entfernt. Unity zerstört sie bei einem Szenenwechsel, `Sync\RemotePlayers.cs` erzeugt sie dann neu.

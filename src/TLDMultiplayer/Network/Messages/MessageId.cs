@@ -52,5 +52,11 @@ namespace TLDMultiplayer.Network.Messages
 
         /// <summary>Beide Richtungen: Ich bin aufgewacht bzw. fertig mit Warten, der andere beendet auch. Kein Inhalt.</summary>
         RestEnd = 12,
+
+        /// <summary>
+        /// Beide Richtungen: Container wurde durchsucht (Roadmap 3.2). Inhalt: string Szene, string Container-GUID,
+        /// ulong SteamID dessen, der durchsucht hat. Der Host schickt beim Verbinden auch alle gemerkten Einträge der Sitzung.
+        /// </summary>
+        ContainerSearched = 13,
     }
 }
