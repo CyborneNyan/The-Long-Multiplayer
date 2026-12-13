@@ -83,6 +83,7 @@ namespace TLDMultiplayer.Sync
             HasHostTime = true;
 
             if (PlayerSync.LocalScene == null) return; // nicht im Spiel: später beim nächsten Paket
+            if (RestSync.IsActive) return; // gemeinsames Schlafen/Warten: Zeit läuft bei beiden selbst, danach angleichen (3.1)
             if (!TryReadLocal(out int ownDay, out float ownNormalized)) return;
 
             float diffMinutes = ((day - ownDay) + (normalized - ownNormalized)) * MinutesPerDay;

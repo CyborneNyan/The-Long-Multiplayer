@@ -26,6 +26,7 @@ namespace TLDMultiplayer.Core
             RemotePlayers.Init();
             TimeSync.Init();
             WeatherSync.Init();
+            RestSync.Init();
         }
 
         // Wird von MelonLoader nach jedem Szenenwechsel aufgerufen
@@ -43,12 +44,14 @@ namespace TLDMultiplayer.Core
             RemotePlayers.Update();
             TimeSync.Update(Time.unscaledTime);
             WeatherSync.Update(Time.unscaledTime);
+            RestSync.Update(Time.unscaledTime);
         }
 
         // Für IMGUI-Zeichnungen
         public override void OnGUI()
         {
             RemotePlayers.DrawNameTags();
+            RestSync.DrawOverlay();
             LobbyWindow.Draw();
         }
 

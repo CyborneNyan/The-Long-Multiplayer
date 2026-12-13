@@ -1,6 +1,6 @@
 # Netzwerkprotokoll (Roadmap 1.3)
 
-Stand: 2026-12-13, Mod-Version 0.0.1, Protokoll-Version 5 (`Core\ModInfo.cs`).
+Stand: 2026-12-13, Mod-Version 0.0.1, Protokoll-Version 6 (`Core\ModInfo.cs`).
 
 ## Aufbau einer Nachricht
 
@@ -51,6 +51,15 @@ Seit Protokoll 4 (Roadmap 2.4): Im Hauptmenü oder beim Laden wird alle `NotInGa
 - `TimeState` (ID 7), Host → Client, schnell, alle `TimeSyncSeconds` (5 s): `int` Tag, `float` Tageszeit (0 … 1). Der Client übernimmt sie, wenn seine Zeit um mehr als `TimeSyncToleranceMinutes` (2 Spielminuten) abweicht.
 - `WeatherState` (ID 8), Host → Client, schnell, bei Änderung sofort, sonst alle `WeatherSyncSeconds` (5 s): `string` Region, `int` Wetterstufe. Der Client erzwingt die Stufe nur, wenn er in derselben Region ist (Übergang `WeatherTransitionSeconds`, 10 s); beim Trennen oder in einer anderen Region wird das aufgehoben.
 - Beide nur, wenn der jeweilige Spieler im Spiel ist (nicht Hauptmenü/Laden).
+
+## Gemeinsam schlafen/warten (Roadmap 3.1)
+
+Alle zuverlässig gesendet.
+1. Spieler wählt im Rast-Menü Schlafen oder Warten → `RestRequest` (`float` Stunden, `bool` nur warten) an den Mitspieler; das Spiel startet noch nicht.
+2. Menü geschlossen, bevor es losging → `RestCancel`.
+3. Host hat eigenen und fremden Wunsch → `RestStart` (`float` Stunden = kürzere Dauer) an den Client, beide starten gleichzeitig.
+4. Wer aufwacht bzw. fertig ist (auch geweckt oder abgebrochen) → `RestEnd`, der andere beendet sein Schlafen/Warten ebenfalls.
+Während des gemeinsamen Schlafens/Wartens wendet der Client keine Uhrzeit-Korrektur an; danach gleicht `TimeState` die Uhren wieder an.
 
 ## Verbindungsabbrüche (Roadmap 1.5)
 

@@ -40,5 +40,17 @@ namespace TLDMultiplayer.Network.Messages
         /// Inhalt: string Region (Außenregion des Hosts), int Wetterstufe (Il2Cpp.WeatherStage).
         /// </summary>
         WeatherState = 8,
+
+        /// <summary>Beide Richtungen: „Ich möchte schlafen/warten“ (Roadmap 3.1). Inhalt: float Stunden, bool nur warten (nicht schlafen).</summary>
+        RestRequest = 9,
+
+        /// <summary>Beide Richtungen: Schlaf-/Wartewunsch zurückgezogen. Kein Inhalt.</summary>
+        RestCancel = 10,
+
+        /// <summary>Host → Client: Beide wollen, jetzt gemeinsam starten. Inhalt: float Stunden (die kürzere Dauer).</summary>
+        RestStart = 11,
+
+        /// <summary>Beide Richtungen: Ich bin aufgewacht bzw. fertig mit Warten, der andere beendet auch. Kein Inhalt.</summary>
+        RestEnd = 12,
     }
 }

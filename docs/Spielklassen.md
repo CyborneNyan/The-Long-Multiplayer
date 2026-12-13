@@ -36,6 +36,15 @@ Weitere, noch nicht genutzt, aber für später interessant:
 - Bestätigt (Test 2026-12-13): `ForceUnmanagedWeatherStage(LightFog, 10)` wird beim Client sichtbar übernommen. `m_LastOutdoorSceneSet.name` liefert z. B. `LakeRegion`.
 - Noch zu bestätigen: ob `ForceUnmanagedWeatherStage(WeatherStage.Undefined, …)` das erzwungene Wetter wirklich aufhebt (Aufruf läuft ohne Fehler, Wirkung nicht beobachtet).
 
+## Schlafen und Warten (3.1)
+
+- `Il2Cpp.Panel_Rest` (Rast-Menü), Instanz über `InterfaceManager.GetPanel<Panel_Rest>()`:
+  - `DoRest(int Stunden, bool wakeUpAtFullRest)` startet Schlafen, `DoPassTime(float sleepHours)` startet Warten, `OnCancel()` schließt das Menü. Gepatcht in `Patches\RestPatches.cs` (Prefix hält an, Postfix auf `OnCancel`).
+  - Weitere: `GetAdjustedMaxSleep()` (int), `IsPassingTimeOnly()` (bool), `OnRest`, `OnPassTime`, `StartRest`.
+- `GameManager.GetRestComponent()` → `Il2Cpp.Rest`: `IsSleeping()`, `EndSleeping(bool interrupted)`, `BeginSleeping(...)` (mehrere Parameter), `AccelerateTimeOfDay`.
+- `GameManager.GetPassTime()` → `Il2Cpp.PassTime`: `IsPassingTime()`, `Begin(float, Bed)`, `End()`.
+- Noch im Spiel zu bestätigen: ob `DoRest`/`DoPassTime` nach verzögertem Aufruf (Menü noch offen) normal starten und ob `EndSleeping(false)` bzw. `PassTime.End()` sauber aufwecken.
+
 ## Eigene Objekte in der Spielwelt (2.2)
 
 - Platzhalter-Figur: `GameObject.CreatePrimitive(PrimitiveType.Capsule)`, Collider entfernt. Unity zerstört sie bei einem Szenenwechsel, `Sync\RemotePlayers.cs` erzeugt sie dann neu.

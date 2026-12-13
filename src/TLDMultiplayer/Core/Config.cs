@@ -37,6 +37,7 @@ namespace TLDMultiplayer.Core
         private static MelonPreferences_Entry<float> _weatherSyncSeconds;
         private static MelonPreferences_Entry<float> _weatherTransitionSeconds;
         private static MelonPreferences_Entry<float> _stallSeconds;
+        private static MelonPreferences_Entry<float> _restStartTimeoutSeconds;
 
         /// <summary>Zusätzliche Debug-Ausgaben im Log (Log.Debug). Standard: aus.</summary>
         public static bool DebugLogging => _debugLogging != null && _debugLogging.Value;
@@ -113,6 +114,9 @@ namespace TLDMultiplayer.Core
         /// <summary>Stand das eigene Spiel länger als so viele Sekunden still (kein Frame), werden die Zeitlimits neu gestartet.</summary>
         public static float StallSeconds => _stallSeconds?.Value ?? 2f;
 
+        /// <summary>Hat das gemeinsame Schlafen/Warten nach so vielen Sekunden nicht begonnen, gilt der Start als gescheitert.</summary>
+        public static float RestStartTimeoutSeconds => _restStartTimeoutSeconds?.Value ?? 5f;
+
         /// <summary>Einmal beim Start der Mod aufrufen, bevor Einstellungen gelesen werden.</summary>
         public static void Init()
         {
@@ -168,6 +172,8 @@ namespace TLDMultiplayer.Core
                 "Übergangszeit in Sekunden, wenn der Client das Wetter des Hosts übernimmt");
             _stallSeconds = _category.CreateEntry("StallSeconds", 2f, "Eigene Pause ab (s)",
                 "Stand das eigene Spiel länger still, werden die Verbindungs-Zeitlimits danach neu gestartet");
+            _restStartTimeoutSeconds = _category.CreateEntry("RestStartTimeoutSeconds", 5f, "Schlaf-Start max. (s)",
+                "Sekunden, nach denen ein nicht begonnenes gemeinsames Schlafen/Warten als gescheitert gilt");
 
             // Datei sofort schreiben, damit die Einträge in MelonPreferences.cfg sichtbar sind
             _category.SaveToFile(false);
