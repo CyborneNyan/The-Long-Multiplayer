@@ -157,8 +157,10 @@ namespace TLDMultiplayer.UI
             else Open();
         }
 
-        private static void Open()
+        /// <summary>Fenster öffnen, z. B. über den Multiplayer-Eintrag im Hauptmenü (1.6).</summary>
+        public static void Open()
         {
+            if (_open) return;
             _prevCursorVisible = Cursor.visible;
             _prevCursorLock = Cursor.lockState;
             _nextFriendRefresh = 0f;

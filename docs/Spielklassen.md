@@ -61,6 +61,14 @@ Weitere, noch nicht genutzt, aber für später interessant:
 - `GameManager.GetHeatSourceManagerComponent()`: `AddHeatSource/RemoveHeatSource(HeatSource)`, `m_HeatSources`.
 - Ohne `m_FX.TriggerStage` bleibt ein per `FireStateSet` gesetztes Feuer unsichtbar (Vermutung aus den Tests, im Spiel zu bestätigen).
 
+## Hauptmenü (1.6)
+
+- `Il2Cpp.Panel_MainMenu`: baut das Hauptmenü in `ConfigureMenu()` aus der Liste `m_MenuItems` (`List<Panel_MainMenu.MainMenuItem>`), einzeln über `AddMenuItem(MainMenuItem, int itemIndex)` in `m_BasicMenu` (`BasicMenu`).
+- `Panel_MainMenu.MainMenuItem`: `m_Type` (`MainMenuItem.MainMenuItemType`: Sandbox, Story, TFTFTUpsell, IronRoadUpsell, Quit, Debug), `m_LabelLocalizationId`, `m_UseOverrideTint`, Farben.
+- `Panel_MainMenu.GetActionFromType(MainMenuItemType)` liefert die Klick-Aktion (`Il2CppSystem.Action`).
+- `BasicMenu.AddItem(string id, int value, int itemIndex, string labelText, string descriptionText, string secondaryText, Action onClickAction, Color tintNormal, Color tintHighlight)`, `Refresh()`, `HasActiveItemByID(string)`.
+- Die Mod fügt vor `ConfigureMenu` einen Eintrag mit eigenem Typ-Wert (100) vor „Beenden“ ein und liefert dafür in `GetActionFromType` die Aktion (`UI\MainMenuEntry.cs`). Ob das Label (`m_LabelLocalizationId` = „Multiplayer“, kein Lokalisierungsschlüssel) und die Mausbedienung so funktionieren, ist im Spiel zu prüfen.
+
 ## Fokus / Minimieren
 
 - `GameManager.OnApplicationFocus(bool focusStatus)` und `GameManager.PauseWhenFocusLost(bool focusLost)` (statisch) halten das Spiel bei Fokusverlust an. Während einer Sitzung werden beide übersprungen (`Patches\FocusPatch.cs`).
