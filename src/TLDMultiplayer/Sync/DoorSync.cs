@@ -36,6 +36,7 @@ namespace TLDMultiplayer.Sync
             _records = new SessionRecords("DoorSync", Apply);
             MessageRouter.Register(MessageId.DoorState, OnReceived);
             MessageRouter.Register(MessageId.LockState, OnReceived);
+            NetworkSession.Ended += () => { _knownScene = null; _knownOpen.Clear(); _knownLock.Clear(); };
         }
 
         public static void Update(float now)

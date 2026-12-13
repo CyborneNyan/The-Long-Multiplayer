@@ -51,6 +51,7 @@ namespace TLDMultiplayer.Sync
             MessageRouter.Register(MessageId.FireState, OnReceived);
             // Neue Verbindung: Szene neu erfassen und dabei brennende Feuer senden (auch die aus dem Spielstand)
             PeerConnections.Connected += id => _knownScene = null;
+            NetworkSession.Ended += () => { _knownScene = null; _known.Clear(); };
         }
 
         public static void Update(float now)

@@ -59,19 +59,11 @@ namespace TLDMultiplayer.Network.Messages
         /// </summary>
         ContainerSearched = 13,
 
-        /// <summary>
-        /// Beide Richtungen: Gegenstand aus der Welt aufgehoben (Roadmap 3.3). Inhalt: string Szene, string GUID, string Prefab-Name, Vector3 Position.
-        /// Name und Position, weil herumliegende Gegenstände in jedem Spielstand eine andere GUID haben.
-        /// </summary>
+        // Item-Nachrichten (außer ItemAck) beginnen mit Lobby-ID, Sequenz, Szene und Besuchsnummer.
+        /// <summary>Host → Client: Item endgültig entfernen (Netzwerk-ID).</summary>
         ItemPickedUp = 14,
-
-        /// <summary>
-        /// Beide Richtungen: Gegenstand abgelegt (Roadmap 3.3). Inhalt: string Szene, string GUID, string Prefab-Name,
-        /// Vector3 Position, Quaternion Drehung, int Menge (Stapel), float Zustand (CurrentHP).
-        /// Wird nach dem Platzieren mit der endgültigen Position erneut gesendet.
-        /// </summary>
+        /// <summary>Beide Richtungen: Item-Daten für Ablegen oder Platzieren.</summary>
         ItemDropped = 15,
-
         /// <summary>
         /// Beide Richtungen: Zustand einer Feuerstelle (Roadmap 3.4). Inhalt: string Szene, string GUID, bool Lagerfeuer,
         /// Vector3 Position, Quaternion Drehung, int FireState (nur Off/FullBurn/Blownout), float Restbrenndauer (s),
@@ -85,11 +77,19 @@ namespace TLDMultiplayer.Network.Messages
         /// <summary>Beide Richtungen: Schloss-Zustand geändert, z. B. aufgebrochen (Roadmap 3.5). Inhalt: string Szene, string Kennung, int LockState.</summary>
         LockState = 18,
 
-        /// <summary>
-        /// Host → Client: herumliegende Gegenstände einer Szene beim Host (Roadmap 3.6, „Host-Welt gilt“).
-        /// Inhalt: string Szene, int Teil (ab 0), int Teile gesamt, int Anzahl, je Gegenstand:
-        /// string Prefab-Name, Vector3 Position, Quaternion Drehung, int Menge, float Zustand.
-        /// </summary>
+        /// <summary>Host → Client: Teilindex, Teilezahl, Anzahl und Item-Daten (ID, Name, Ort, Drehung, Menge, HP).</summary>
         WorldItems = 19,
+        /// <summary>Lobby-ID und letzte lückenlos verarbeitete Sequenznummer.</summary>
+        ItemAck = 20,
+        /// <summary>Client → Host: neue Szene oder erneuter Abgleich angefordert.</summary>
+        ItemScene = 21,
+        /// <summary>Client → Host: Item reservieren (ID).</summary>
+        ItemRequest = 22,
+        /// <summary>Host → Client: Reservierung (ID, erlaubt).</summary>
+        ItemDecision = 23,
+        /// <summary>Client → Host: Reservierung beenden (ID, genommen).</summary>
+        ItemFinish = 24,
+        /// <summary>Beide Richtungen: Fenster im Hintergrund (bool).</summary>
+        Background = 25,
     }
 }

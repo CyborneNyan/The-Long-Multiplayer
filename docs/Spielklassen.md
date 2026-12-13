@@ -57,7 +57,9 @@ Weitere, noch nicht genutzt, aber für später interessant:
 
 ## Items (3.3)
 
-- `Inventory.AddGear(GearItem gi, bool enableNotificationFlag)`: Gegenstand kommt ins Inventar (gepatcht, Prefix). `GearItem.m_InPlayerInventory` (bool).
+- `PlayerManager.ProcessPickupItemInteraction(GearItem item, bool forceEquip, bool forceEquipImmediate, bool skipAudio)` liefert bool. Der Client fordert hier vor der Interaktion die Reservierung an und ruft die Methode nach Freigabe mit den ursprünglichen Argumenten erneut auf.
+- `Inventory.AddGear(GearItem gi, bool enableNotificationFlag)` wird mit Prefix und Postfix abgefangen. Der Postfix meldet die Übernahme eines zugeordneten Weltgegenstands. Der Weltabgleich filtert anhand von `m_InPlayerInventory`, `m_InsideContainer` und `activeInHierarchy`.
+- Die Signaturen sind in den lokalen IL2CPP-Assemblies für TLD 2.61 vorhanden. Welche Interaktionen diese Methoden im Spiel aufrufen, ist mit der Testversion zu prüfen.
 - `GearItem.Drop(int numUnits, bool playSound, bool stickToFeet, bool force)` → abgelegter `GearItem` (gepatcht, Postfix).
 - `GearItem.SerializeToString()`, `GearItem.InstantiateAndDeserializeGearItem(string prefabName, string serialized, Transform parent, bool applyPositioningFix, Action<GearItem>)` (statisch), `ForceGUIDSetup()`, `CurrentHP` (float).
 - `GearManager.DestroyGearObject(GearItem)` (statisch), `PlayerManager.InstantiateItemAtLocation(string, int, Vector3, bool)` (jetzt zum Erzeugen benutzt), `GearItem.m_StackableItem.m_Units`.

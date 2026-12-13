@@ -1,6 +1,6 @@
 # Netzwerkprotokoll (Roadmap 1.3)
 
-Stand: 2026-12-13, Mod-Version 0.0.1, Protokoll-Version 12 (`Core\ModInfo.cs`).
+Stand 2026-12-13, Mod-Version 0.0.2, Protokoll-Version 13 (`Core\ModInfo.cs`).
 
 ## Aufbau einer Nachricht
 
@@ -68,15 +68,22 @@ Während des gemeinsamen Schlafens/Wartens wendet der Client keine Uhrzeit-Korre
 - Beide merken sich die Einträge der Sitzung, jeder Eintrag wird nur einmal angewendet und nie beim Spieler, der selbst durchsucht hat.
 - Der Host schickt beim Verbinden eines Clients alle gemerkten Einträge; der Client vergisst seine Liste beim Trennen.
 
-## Items, Feuer, Türen (Roadmap 3.3–3.5)
+## Gegenstände (3.3 und 3.6)
+
+Alle Item-Nachrichten gehen zuverlässig über `ItemChannel`. Jede Richtung hat pro Verbindung eine eigene fortlaufende Nummer. Der gemeinsame Kopf enthält Lobby-ID (ulong), Nummer (long), Szene (string) und Besuchsnummer (long). Nach dem Szenenwechsel verwirft der Client Antworten zu früheren Besuchen.
+
+- `ItemScene` (21) meldet dem Host die aktuelle Szene. Nach der Ladezeit schickt er `WorldItems` (19) in Teilen mit Index, Teilezahl und Anzahl (je int). Die Aufteilung berücksichtigt auch die tatsächliche Bytezahl.
+- Jeder Datensatz enthält Netzwerk-ID und Prefab-Name (string), Position (Vector3), Drehung (Quaternion), Stapelgröße (int) und Zustand (float). Die Spiel-GUID bleibt lokal. Beim ersten Abgleich ordnet der Client gleichnamige Gegenstände im Umkreis von `ItemMatchRadius` genau einmal zu.
+- `ItemDropped` (15) transportiert einen Datensatz. Eine neue Ablage bekommt eine neue ID. Nachträgliches Platzieren verwendet dieselbe ID. Der Host verteilt die Ablage an die beteiligten Clients.
+- `ItemRequest` (22) reserviert eine ID beim Host. `ItemDecision` (23) enthält ID und Freigabe (bool). `ItemFinish` (24) meldet ID und Übernahme (bool). Abbrechen oder Trennen hebt die Reservierung auf. `ItemPickedUp` (14) entfernt die ID aus der Welt.
+- `ItemAck` (20) enthält nur Lobby-ID und höchste lückenlos verarbeitete Nummer. Bis zu acht Nachrichten sind gleichzeitig unterwegs. Ohne Bestätigung wiederholt der Absender nach `ItemRetrySeconds` (2 s). Doppelte Nachrichten werden erneut bestätigt und nur einmal verarbeitet. Fehlende Prefabs werden lokal erneut versucht.
+
+## Feuer und Türen (3.4 und 3.5)
 
 Alle zuverlässig, beide Richtungen. Je Objekt gilt der letzte Stand; beide merken sich die Stände der Sitzung (`Sync\SessionRecords.cs`), angewendet wird in der eigenen Szene, sobald sie geladen ist. Der Host schickt beim Verbinden alles Gemerkte, der Client vergisst es beim Trennen.
-- `ItemPickedUp` (14): Szene, GUID, Prefab-Name, Position → Gegenstand beim anderen entfernen (nicht aus dessen Inventar); ohne passende GUID der nächste gleichen Namens im Umkreis `ItemMatchRadius`.
-- `ItemDropped` (15): Szene, GUID, Prefab-Name, Position, Drehung, `int` Menge, `float` Zustand → Gegenstand mit derselben GUID erzeugen bzw. verschieben. Nach dem Platzieren erneut gesendet.
 - `FireState` (16): Szene, GUID, Lagerfeuer ja/nein, Position, Drehung, `int` FireState (FullBurn/Blownout; Off nur bei neuen Lagerfeuern), `float` Restbrenndauer (s), `Fire.Serialize`, `Campfire.Serialize` → übernehmen, fehlendes Lagerfeuer erzeugen.
 - `DoorState` (17): Szene, Kennung, offen → öffnen/schließen. `LockState` (18): Szene, Kennung, `LockState` als int.
 - `FireState` wird auch beim Verbinden bzw. beim ersten Erfassen einer Szene für jedes schon brennende Feuer gesendet.
-- `WorldItems` (19, Host → Client, Roadmap 3.6): Szene, Teil, Teile gesamt, Anzahl, je Gegenstand Prefab-Name, Position, Drehung, Menge, Zustand. Gesendet, wenn beide `WorldItemsDelaySeconds` in derselben Szene sind; der Client entfernt Übriges und ergänzt Fehlendes (Abgleich über Name und Umkreis `ItemMatchRadius`).
 - Kennung (`Sync\WorldIds.cs`): GUID des Spiels oder `path:Szene|Wurzel#i/Kind#i/…`.
 
 ## Verbindungsabbrüche (Roadmap 1.5)
@@ -89,7 +96,7 @@ Alle zuverlässig, beide Richtungen. Je Objekt gilt der letzte Stand; beide merk
 | Spieler verlässt die Steam-Lobby | Mitgliederliste | entfernt den Spieler | Host weg → Sitzung beendet |
 | Lobby bei Steam weg | Mitgliederzahl 0 | Sitzung beendet | Sitzung beendet |
 
-Seit Roadmap 2.8: Während einer Sitzung läuft das Spiel auch minimiert weiter (`Application.runInBackground = true`, danach alter Wert). Stand das eigene Spiel trotzdem länger als `StallSeconds` (2 s) still, werden danach die eigenen Zeitlimits für alle Mitspieler neu gestartet (man trennt nicht wegen der eigenen Pause). Die Gegenseite kann bei einer eigenen Pause über 10 s weiterhin trennen.
+Während einer Sitzung setzt die Mod `Application.runInBackground`. Meldet ein Spieler über `Background` (25, bool) einen Fokusverlust, wartet die Gegenseite standardmäßig bis zu 180 Sekunden auf das nächste Paket. Nach der Rückkehr gilt wieder das normale Zeitlimit. Bleibt das Spiel ohne Fokusmeldung stehen, gilt weiterhin das normale Zeitlimit. Nach einer lokalen Pause über `StallSeconds` (2 s) startet die Mod die eigenen Zeitlimits neu.
 
 Hinweis: Hat der Host einen Spieler wegen Zeitüberschreitung entfernt, verbindet er sich mit ihm erst wieder, wenn dieser die Lobby verlässt und neu beitritt. Der Client verlässt nach eigener Zeitüberschreitung die Lobby ohnehin selbst.
 

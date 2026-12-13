@@ -3,273 +3,340 @@ using System.Collections.Generic;
 using TLDMultiplayer.Core;
 using TLDMultiplayer.Network;
 using TLDMultiplayer.Network.Messages;
-using TLDMultiplayer.Network.Steam;
 using UnityEngine;
-using GameManager = Il2Cpp.GameManager;
 using GearItem = Il2Cpp.GearItem;
 using GearManager = Il2Cpp.GearManager;
-using PlayerManager = Il2Cpp.PlayerManager;
+using GameManager = Il2Cpp.GameManager;
 
 namespace TLDMultiplayer.Sync
 {
-    /// <summary>
-    /// Roadmap 3.6: Weltstand des Hosts für herumliegende Gegenstände (entschieden 2026-12-13: Host-Welt gilt).
-    /// Sind Host und Client Config.WorldItemsDelaySeconds lang in derselben Szene, schickt der Host die Liste seiner
-    /// herumliegenden Gegenstände (Name, Position, Drehung, Menge, Zustand). Der Client gleicht ab:
-    /// Gegenstand gleichen Namens im Umkreis Config.ItemMatchRadius = derselbe; bei ihm übrige werden entfernt,
-    /// fehlende erzeugt. Gegenstände in Containern und im Inventar zählen nicht (nur aktive, nicht im Inventar).
-    /// Spielklassen siehe docs\Spielklassen.md.
-    /// </summary>
-    public static class WorldItemSync
+    // Netzwerk-IDs gelten für genau eine Ablage in der Welt. Die PDIDs der Spielstände bleiben lokal.
+    internal static class WorldItemSync
     {
-        private struct ItemInfo
+        internal sealed class Item
         {
-            public string Prefab;
+            public string Id, Prefab;
+            public string LocalGuid; // Nur für die erneute Zuordnung im selben Spielstand.
             public Vector3 Position;
             public Quaternion Rotation;
             public int Units;
             public float Hp;
-        }
 
-        // Host: je Client, seit wann beide in welcher Szene sind und ob schon gesendet
-        private sealed class Together
-        {
-            public string Scene;
-            public float Since;
-            public bool Sent;
-        }
+            public void Write(MessageWriter w) => w.WriteString(Id).WriteString(Prefab).WriteVector3(Position)
+                .WriteQuaternion(Rotation).WriteInt(Units).WriteFloat(Hp);
 
-        // Client: empfangene Teile einer Liste
-        private sealed class Incoming
-        {
-            public string Scene;
-            public int PartCount;
-            public readonly Dictionary<int, List<ItemInfo>> Parts = new Dictionary<int, List<ItemInfo>>();
-        }
-
-        private static readonly Dictionary<ulong, Together> _together = new Dictionary<ulong, Together>();
-        private static Incoming _incoming;
-        private static List<ItemInfo> _pendingList;
-        private static string _pendingScene;
-        private static bool _registered;
-
-        public static void Init()
-        {
-            if (_registered) return;
-            _registered = true;
-            MessageRouter.Register(MessageId.WorldItems, OnWorldItems);
-            PeerConnections.Removed += id =>
+            public static Item Read(MessageReader r)
             {
-                _together.Remove(id);
-                _incoming = null;
-                _pendingList = null;
-            };
+                var item = new Item
+                {
+                    Id = r.ReadString(), Prefab = r.ReadString(), Position = r.ReadVector3(),
+                    Rotation = r.ReadQuaternion(), Units = r.ReadInt(), Hp = r.ReadFloat()
+                };
+                if (!Guid.TryParseExact(item.Id, "N", out _) || string.IsNullOrWhiteSpace(item.Prefab)
+                    || item.Units < 1 || !float.IsFinite(item.Hp) || !float.IsFinite(item.Position.sqrMagnitude)
+                    || !float.IsFinite(Quaternion.Dot(item.Rotation, item.Rotation)))
+                    throw new MessageFormatException("Ungültige Item-Daten");
+                return item;
+            }
         }
 
-        public static void Update(float now)
-        {
-            if (PeerConnections.IsHost) UpdateHost(now);
-            else UpdateClient(now);
-        }
+        private static readonly Dictionary<string, GearItem> ById = new();
+        private static readonly Dictionary<string, Dictionary<string, Item>> HostScenes = new();
+        private static readonly Dictionary<int, string> ByInstance = new();
+        private static readonly List<Item> Incoming = new();
+        private static readonly Dictionary<string, Item> Missing = new();
+        private static float _nextRetry;
+        private static int _nextPart, _parts;
+        internal static readonly HashSet<string> PendingDrops = new();
 
-        // ---- Host ----
+        public static void EndSession() => HostScenes.Clear();
 
-        private static void UpdateHost(float now)
+        private static void Remember(Item item)
         {
+            if (!PeerConnections.IsHost) return;
             string scene = PlayerSync.LocalScene;
-            foreach (ulong id in PeerConnections.GetConnected())
-            {
-                PlayerSync.RemoteState remote = PlayerSync.GetRemote(id);
-                bool together = scene != null && remote != null && remote.InGame && remote.Scene == scene;
-                if (!_together.TryGetValue(id, out Together t))
-                {
-                    t = new Together();
-                    _together[id] = t;
-                }
-                if (!together)
-                {
-                    t.Scene = null;
-                    continue;
-                }
-                if (t.Scene != scene)
-                {
-                    t.Scene = scene;
-                    t.Since = now;
-                    t.Sent = false;
-                }
-                if (t.Sent || now - t.Since < Config.WorldItemsDelaySeconds || !WorldIds.LocalReady(now)) continue;
-                t.Sent = true;
-                SendList(id, scene);
-            }
+            if (!HostScenes.TryGetValue(scene, out var saved)) HostScenes[scene] = saved = new();
+            saved[item.Id] = item;
         }
 
-        private static void SendList(ulong steamId, string scene)
-        {
-            try
-            {
-                List<ItemInfo> items = new List<ItemInfo>();
-                foreach (GearItem item in GetWorldItems())
-                    items.Add(Describe(item));
+        public static bool Known(string scene, string id) =>
+            HostScenes.TryGetValue(scene, out var saved) && saved.ContainsKey(id);
 
-                int perMessage = Math.Max(1, Config.WorldItemsPerMessage);
-                int parts = Math.Max(1, (items.Count + perMessage - 1) / perMessage);
-                for (int part = 0; part < parts; part++)
+        // Der Host kann ein Gebäude verlassen, während der Client dort bleibt.
+        // Bereits vergebene IDs vor dem nächsten Abgleich wieder den lokalen Objekten zuordnen.
+        public static void Restore(string scene, HashSet<string> retired)
+        {
+            if (!HostScenes.Remove(scene, out var saved)) return;
+            List<GearItem> local = null;
+            foreach (Item data in saved.Values)
+            {
+                GearItem match = null;
+                if (!string.IsNullOrEmpty(data.LocalGuid))
                 {
-                    int start = part * perMessage;
-                    int count = Math.Min(perMessage, items.Count - start);
-                    var writer = new MessageWriter(MessageId.WorldItems).WriteString(scene).WriteInt(part).WriteInt(parts).WriteInt(Math.Max(0, count));
-                    for (int i = 0; i < count; i++)
+                    var go = WorldIds.FindByGuid(data.LocalGuid);
+                    if (go != null) match = go.GetComponent<GearItem>();
+                }
+                else
+                {
+                    float nearest = Config.ItemMatchRadius;
+                    local ??= FindAll();
+                    foreach (var gear in local)
                     {
-                        ItemInfo info = items[start + i];
-                        writer.WriteString(info.Prefab).WriteVector3(info.Position).WriteQuaternion(info.Rotation).WriteInt(info.Units).WriteFloat(info.Hp);
+                        if (IdOf(gear) != null || Prefab(gear) != data.Prefab) continue;
+                        float distance = Vector3.Distance(gear.transform.position, data.Position);
+                        if (distance > nearest) continue;
+                        match = gear;
+                        nearest = distance;
                     }
-                    SteamP2P.Send(steamId, writer.ToArray(), reliable: true);
                 }
-                Log.Info($"WorldItemSync: {items.Count} herumliegende Gegenstände in {scene} an {NetworkSession.GetName(steamId)} geschickt ({parts} Teil(e))");
-            }
-            catch (Exception ex)
-            {
-                Log.Error("WorldItemSync: Gegenstandsliste konnte nicht gesendet werden", ex);
+                if (!IsWorld(match) || IdOf(match) != null || Prefab(match) != data.Prefab) continue;
+                if (string.IsNullOrEmpty(data.LocalGuid)) local.Remove(match);
+                Bind(match, data.Id);
+                if (retired.Contains(data.Id)) Remove(data.Id);
+                else Remember(data);
             }
         }
 
-        // ---- Client ----
-
-        private static void OnWorldItems(ulong sender, MessageReader reader)
+        public static void Reset()
         {
-            string scene = reader.ReadString();
-            int part = reader.ReadInt();
-            int parts = reader.ReadInt();
-            int count = reader.ReadInt();
-            var list = new List<ItemInfo>(Math.Max(0, count));
-            for (int i = 0; i < count; i++)
-            {
-                list.Add(new ItemInfo
-                {
-                    Prefab = reader.ReadString(),
-                    Position = reader.ReadVector3(),
-                    Rotation = reader.ReadQuaternion(),
-                    Units = reader.ReadInt(),
-                    Hp = reader.ReadFloat(),
-                });
-            }
-            if (PeerConnections.IsHost || !PeerConnections.IsConnected(sender)) return;
-
-            if (_incoming == null || _incoming.Scene != scene || _incoming.PartCount != parts || part == 0)
-                _incoming = new Incoming { Scene = scene, PartCount = parts };
-            _incoming.Parts[part] = list;
-            if (_incoming.Parts.Count < _incoming.PartCount) return;
-
-            var all = new List<ItemInfo>();
-            for (int p = 0; p < _incoming.PartCount; p++)
-                if (_incoming.Parts.TryGetValue(p, out List<ItemInfo> partList)) all.AddRange(partList);
-            _incoming = null;
-            _pendingList = all;
-            _pendingScene = scene;
-            Log.Info($"WorldItemSync: Gegenstandsliste vom Host für {scene} erhalten ({all.Count} Gegenstände)");
+            ById.Clear();
+            ByInstance.Clear();
+            PendingDrops.Clear();
+            Incoming.Clear();
+            Missing.Clear();
+            _nextRetry = 0;
+            _nextPart = _parts = 0;
         }
 
-        private static void UpdateClient(float now)
-        {
-            if (_pendingList == null || !WorldIds.LocalReady(now)) return;
-            if (PlayerSync.LocalScene != _pendingScene)
-            {
-                // Schon in einer anderen Szene: Liste verwerfen, beim nächsten Zusammentreffen kommt eine neue
-                _pendingList = null;
-                return;
-            }
-            List<ItemInfo> hostItems = _pendingList;
-            _pendingList = null;
-            Reconcile(hostItems);
-        }
+        public static bool IsWorld(GearItem item) => item != null && !item.m_InPlayerInventory &&
+            !item.m_InsideContainer && item.gameObject.activeInHierarchy;
 
-        private static void Reconcile(List<ItemInfo> hostItems)
-        {
-            WorldIds.Applying = true;
-            try
-            {
-                List<GearItem> local = GetWorldItems();
-                var matched = new bool[local.Count];
-                var missing = new List<ItemInfo>();
-
-                foreach (ItemInfo host in hostItems)
-                {
-                    int best = -1;
-                    float bestDistance = Config.ItemMatchRadius;
-                    for (int i = 0; i < local.Count; i++)
-                    {
-                        if (matched[i] || ItemSync.PrefabName(local[i]) != host.Prefab) continue;
-                        float d = Vector3.Distance(local[i].transform.position, host.Position);
-                        if (d > bestDistance) continue;
-                        best = i;
-                        bestDistance = d;
-                    }
-                    if (best >= 0) matched[best] = true;
-                    else missing.Add(host);
-                }
-
-                int removed = 0;
-                for (int i = 0; i < local.Count; i++)
-                {
-                    if (matched[i] || local[i] == null) continue;
-                    Log.Info($"WorldItemSync: '{ItemSync.PrefabName(local[i])}' bei {PlayerSync.Format(local[i].transform.position)} entfernt (liegt beim Host nicht)");
-                    GearManager.DestroyGearObject(local[i]);
-                    removed++;
-                }
-
-                int created = 0;
-                PlayerManager playerManager = GameManager.GetPlayerManagerComponent();
-                foreach (ItemInfo info in missing)
-                {
-                    GearItem item = playerManager != null ? playerManager.InstantiateItemAtLocation(info.Prefab, info.Units, info.Position, false) : null;
-                    if (item == null)
-                    {
-                        Log.Warning($"WorldItemSync: '{info.Prefab}' konnte nicht erzeugt werden");
-                        continue;
-                    }
-                    item.transform.SetPositionAndRotation(info.Position, info.Rotation);
-                    if (info.Hp > 0f) item.CurrentHP = info.Hp;
-                    Log.Info($"WorldItemSync: '{info.Prefab}' ×{info.Units} bei {PlayerSync.Format(info.Position)} ergänzt (liegt beim Host)");
-                    created++;
-                }
-
-                Log.Info($"WorldItemSync: Abgleich mit dem Host in {PlayerSync.LocalScene}: Host {hostItems.Count}, bei uns {local.Count}, gleich {local.Count - removed}, entfernt {removed}, ergänzt {created}");
-            }
-            catch (Exception ex)
-            {
-                Log.Error("WorldItemSync: Abgleich mit dem Host fehlgeschlagen", ex);
-            }
-            finally
-            {
-                WorldIds.Applying = false;
-            }
-        }
-
-        // ---- Hilfen ----
-
-        /// <summary>Herumliegende Gegenstände der Szene: aktiv und nicht im Inventar (Container-Inhalt ist inaktiv).</summary>
-        private static List<GearItem> GetWorldItems()
+        private static List<GearItem> FindAll()
         {
             var result = new List<GearItem>();
-            foreach (GearItem item in UnityEngine.Object.FindObjectsByType<GearItem>(FindObjectsSortMode.None))
-            {
-                if (item == null || item.m_InPlayerInventory || !item.gameObject.activeInHierarchy) continue;
-                result.Add(item);
-            }
+            foreach (var item in UnityEngine.Object.FindObjectsByType<GearItem>(FindObjectsSortMode.None))
+                if (IsWorld(item)) result.Add(item);
             return result;
         }
 
-        private static ItemInfo Describe(GearItem item)
+        public static GearItem Find(string id) => ById.TryGetValue(id, out var item) && item != null ? item : null;
+
+        public static string IdOf(GearItem item) =>
+            item != null && ByInstance.TryGetValue(item.GetInstanceID(), out string id) && Find(id) == item ? id : null;
+
+        public static void Forget(string id)
         {
-            Transform t = item.transform;
-            return new ItemInfo
+            if (ById.Remove(id, out GearItem item))
             {
-                Prefab = ItemSync.PrefabName(item),
-                Position = t.position,
-                Rotation = t.rotation,
-                Units = item.m_StackableItem != null ? item.m_StackableItem.m_Units : 1,
-                Hp = item.CurrentHP,
+                if (item != null) ByInstance.Remove(item.GetInstanceID());
+                if (PeerConnections.IsHost && PlayerSync.LocalScene != null &&
+                    HostScenes.TryGetValue(PlayerSync.LocalScene, out var saved)) saved.Remove(id);
+            }
+            PendingDrops.Remove(id);
+            Missing.Remove(id);
+        }
+
+        public static string Bind(GearItem item, string id = null)
+        {
+            string old = IdOf(item);
+            if (old != null) Forget(old);
+            id ??= Guid.NewGuid().ToString("N");
+            ById[id] = item;
+            ByInstance[item.GetInstanceID()] = id;
+            return id;
+        }
+
+        public static void Remove(string id)
+        {
+            GearItem item = Find(id);
+            if (item != null && !item.m_InPlayerInventory && !item.m_InsideContainer)
+                GearManager.DestroyGearObject(item);
+            Forget(id);
+        }
+
+        private static string Prefab(GearItem item)
+        {
+            const string suffix = "(Clone)";
+            string name = (item.name ?? string.Empty).Trim();
+            return name.EndsWith(suffix, StringComparison.Ordinal) ? name[..^suffix.Length].TrimEnd() : name;
+        }
+
+        public static Item Describe(GearItem item, string id)
+        {
+            var data = new Item
+            {
+                Id = id, Prefab = Prefab(item), Position = item.transform.position, Rotation = item.transform.rotation,
+                Units = item.m_StackableItem != null ? item.m_StackableItem.m_Units : 1, Hp = item.CurrentHP,
+                LocalGuid = WorldIds.GetGuid(item.gameObject)
             };
+            Remember(data);
+            return data;
+        }
+
+        // Nach tatsächlicher Bytezahl aufteilen. Erst nach vollständiger Vorbereitung in die Sendewarteschlange legen.
+        public static void Send(ulong peer, string scene, long visit)
+        {
+            int header = ItemChannel.Header(MessageId.WorldItems, 0, scene, visit).ToArray().Length + 3 * sizeof(int);
+            int limit = Config.MaxMessageBytes;
+            var parts = new List<List<Item>> { new() };
+            int bytes = header;
+            var local = FindAll();
+            foreach (GearItem gear in local)
+            {
+                Item item = Describe(gear, IdOf(gear) ?? Bind(gear));
+                var probe = new MessageWriter(MessageId.WorldItems);
+                item.Write(probe);
+                int size = probe.ToArray().Length - 1;
+                if (size + header > limit || string.IsNullOrEmpty(item.Prefab) || item.Units < 1)
+                    throw new InvalidOperationException($"Ungültiger oder zu großer Gegenstand: {item.Prefab}");
+                if (bytes + size > limit || parts[^1].Count >= Math.Max(1, Config.WorldItemsPerMessage))
+                {
+                    parts.Add(new List<Item>());
+                    bytes = header;
+                }
+                parts[^1].Add(item);
+                bytes += size;
+            }
+            for (int p = 0; p < parts.Count; p++)
+            {
+                var part = parts[p];
+                ItemChannel.Send(peer, MessageId.WorldItems, scene, visit, w =>
+                {
+                    w.WriteInt(p).WriteInt(parts.Count).WriteInt(part.Count);
+                    foreach (Item item in part) item.Write(w);
+                });
+            }
+            Log.Info($"WorldItemSync: {local.Count} Gegenstände in {scene}, {parts.Count} Teil(e) zur Übertragung bereit");
+        }
+
+        public static bool Receive(MessageReader r)
+        {
+            int part = r.ReadInt(), parts = r.ReadInt(), count = r.ReadInt();
+            if (parts < 1 || part < 0 || part >= parts || count < 0 || count > r.Remaining / 40 ||
+                (part != 0 && (part != _nextPart || parts != _parts)))
+                throw new MessageFormatException("Unvollständige Weltliste");
+            var list = new List<Item>();
+            for (int i = 0; i < count; i++) list.Add(Item.Read(r));
+            if (r.Remaining != 0) throw new MessageFormatException("Unerwartete Daten in Weltliste");
+            if (part == 0) { Incoming.Clear(); _parts = parts; }
+            if (part + 1 != parts)
+            {
+                Incoming.AddRange(list);
+                _nextPart = part + 1;
+                return false;
+            }
+            // Letztes Paket erst nach erfolgreichem Abgleich bestätigen. Wiederholung bleibt möglich.
+            var all = new List<Item>(Incoming);
+            all.AddRange(list);
+            Reconcile(all);
+            Incoming.Clear();
+            _nextPart = _parts = 0;
+            return true;
+        }
+
+        // Ein noch nicht geladenes Prefab darf die folgenden Aktionen nicht blockieren.
+        // Eine neuere Platzierung ersetzt den offenen Versuch, Aufheben entfernt ihn.
+        public static void RetryMissing(float now)
+        {
+            if (Missing.Count == 0 || now < _nextRetry) return;
+            _nextRetry = now + Math.Max(1f, Config.ItemRetrySeconds);
+            WorldIds.Applying = true;
+            try
+            {
+                foreach (var data in new List<Item>(Missing.Values)) Upsert(data);
+            }
+            finally { WorldIds.Applying = false; }
+        }
+
+        public static bool Upsert(Item data, GearItem match = null)
+        {
+            GearItem item = match != null ? match : Find(data.Id);
+            try
+            {
+                if (item == null)
+                {
+                    var manager = GameManager.GetPlayerManagerComponent();
+                    if (manager == null) throw new InvalidOperationException("Spieler noch nicht geladen");
+                    item = manager.InstantiateItemAtLocation(data.Prefab, data.Units, data.Position, false);
+                    if (item == null) throw new InvalidOperationException("Erzeugen fehlgeschlagen");
+                }
+                if (item.m_InPlayerInventory || item.m_InsideContainer)
+                    throw new InvalidOperationException("Gegenstand ist nicht mehr in der Welt");
+                if (IdOf(item) != data.Id) Bind(item, data.Id);
+                item.transform.SetPositionAndRotation(data.Position, data.Rotation);
+                if (item.m_StackableItem != null) item.m_StackableItem.m_Units = data.Units;
+                item.CurrentHP = data.Hp;
+                if (PeerConnections.IsHost)
+                {
+                    data.LocalGuid = WorldIds.GetGuid(item.gameObject);
+                    Remember(data);
+                }
+                Missing.Remove(data.Id);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                if (!Missing.ContainsKey(data.Id))
+                    Log.Warning($"ItemSync: {data.Prefab} ({data.Id}) wird erneut versucht: {ex.Message}");
+                Missing[data.Id] = data;
+                return false;
+            }
+        }
+
+        private static void Reconcile(List<Item> items)
+        {
+            var ids = new HashSet<string>();
+            foreach (var data in items)
+                if (!ids.Add(data.Id)) throw new MessageFormatException("Doppelte Netzwerk-ID");
+            Missing.Clear();
+
+            var local = FindAll();
+            var candidates = new Dictionary<string, List<GearItem>>();
+            foreach (GearItem gear in local)
+            {
+                string id = IdOf(gear);
+                if (id != null && (ids.Contains(id) || PendingDrops.Contains(id))) continue;
+                string name = Prefab(gear);
+                if (!candidates.TryGetValue(name, out var group)) candidates[name] = group = new();
+                group.Add(gear);
+            }
+
+            foreach (Item data in items)
+            {
+                GearItem match = Find(data.Id);
+                if (match == null && candidates.TryGetValue(data.Prefab, out var group))
+                {
+                    float best = Config.ItemMatchRadius;
+                    foreach (GearItem gear in group)
+                    {
+                        float distance = Vector3.Distance(gear.transform.position, data.Position);
+                        if (distance > best) continue;
+                        match = gear;
+                        best = distance;
+                    }
+                    if (match != null) group.Remove(match);
+                }
+                PendingDrops.Remove(data.Id);
+                Upsert(data, match);
+            }
+
+            // Bei unvollständiger Erzeugung kein lokales Objekt auf Verdacht löschen.
+            if (Missing.Count != 0)
+            {
+                Log.Warning($"WorldItemSync: {Missing.Count} Gegenstände ausstehend, lokale Reste bleiben bis zum nächsten Abgleich");
+                return;
+            }
+            int removed = 0;
+            foreach (var group in candidates.Values)
+            foreach (GearItem gear in group)
+            {
+                if (!IsWorld(gear)) continue;
+                string id = IdOf(gear);
+                if (id != null) Forget(id);
+                GearManager.DestroyGearObject(gear);
+                removed++;
+            }
+            Log.Info($"WorldItemSync: Abgleich mit dem Host in {PlayerSync.LocalScene}: Host {items.Count}, lokal {local.Count}, entfernt {removed}");
         }
     }
 }

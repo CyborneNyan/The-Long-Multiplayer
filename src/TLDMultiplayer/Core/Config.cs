@@ -23,6 +23,8 @@ namespace TLDMultiplayer.Core
         private static MelonPreferences_Entry<int> _maxMessageBytes;
         private static MelonPreferences_Entry<float> _heartbeatSeconds;
         private static MelonPreferences_Entry<float> _connectionTimeoutSeconds;
+        private static MelonPreferences_Entry<float> _backgroundTimeoutSeconds;
+        private static MelonPreferences_Entry<float> _itemRetrySeconds;
         private static MelonPreferences_Entry<float> _connectTimeoutSeconds;
         private static MelonPreferences_Entry<float> _playerSendRate;
         private static MelonPreferences_Entry<float> _playerDebugLogSeconds;
@@ -79,6 +81,8 @@ namespace TLDMultiplayer.Core
 
         /// <summary>Kommt so lange (Sekunden) nichts von einem verbundenen Spieler, gilt die Verbindung als verloren.</summary>
         public static float ConnectionTimeoutSeconds => _connectionTimeoutSeconds?.Value ?? 10f;
+        public static float BackgroundTimeoutSeconds => _backgroundTimeoutSeconds?.Value ?? 180f;
+        public static float ItemRetrySeconds => _itemRetrySeconds?.Value ?? 2f;
 
         /// <summary>Steht die Verbindung nach so vielen Sekunden noch nicht, wird der Aufbau abgebrochen.</summary>
         public static float ConnectTimeoutSeconds => _connectTimeoutSeconds?.Value ?? 20f;
@@ -128,7 +132,7 @@ namespace TLDMultiplayer.Core
         /// <summary>Abstand, in dem noch nicht angewendete durchsuchte Container der eigenen Szene gesucht werden.</summary>
         public static float ContainerCheckSeconds => _containerCheckSeconds?.Value ?? 1f;
 
-        /// <summary>Radius (m), in dem ein aufgehobener Gegenstand gleichen Namens gesucht wird, wenn die GUID nicht passt.</summary>
+        /// <summary>Suchradius (m) beim ersten Zuordnen eines Weltgegenstands.</summary>
         public static float ItemMatchRadius => _itemMatchRadius?.Value ?? 0.5f;
 
         /// <summary>So lange müssen Host und Client in derselben Szene sein, bevor der Host seine Gegenstandsliste schickt (3.6).</summary>
@@ -176,6 +180,10 @@ namespace TLDMultiplayer.Core
                 "Abstand in Sekunden, in dem verbundene Spieler ein Lebenszeichen senden");
             _connectionTimeoutSeconds = _category.CreateEntry("ConnectionTimeoutSeconds", 10f, "Verbindung verloren nach (s)",
                 "Sekunden ohne Nachricht, nach denen eine Verbindung als verloren gilt");
+            _backgroundTimeoutSeconds = _category.CreateEntry("BackgroundTimeoutSeconds", 180f, "Zeitlimit im Hintergrund (s)",
+                "Verlängertes Zeitlimit, wenn der Mitspieler einen Fokusverlust gemeldet hat");
+            _itemRetrySeconds = _category.CreateEntry("ItemRetrySeconds", 2f, "Item-Nachrichten wiederholen (s)",
+                "Abstand bis zur Wiederholung von nicht bestätigten Item-Nachrichten");
             _connectTimeoutSeconds = _category.CreateEntry("ConnectTimeoutSeconds", 20f, "Verbindungsaufbau max. (s)",
                 "Sekunden, nach denen ein nicht abgeschlossener Verbindungsaufbau abgebrochen wird");
             _playerSendRate = _category.CreateEntry("PlayerSendRate", 10f, "Spielerzustand pro Sekunde",
@@ -209,7 +217,7 @@ namespace TLDMultiplayer.Core
             _containerCheckSeconds = _category.CreateEntry("ContainerCheckSeconds", 1f, "Container-Prüfung (s)",
                 "Abstand, in dem vom Mitspieler durchsuchte Container in der eigenen Szene gesucht und geleert werden");
             _itemMatchRadius = _category.CreateEntry("ItemMatchRadius", 0.5f, "Item-Suchradius (m)",
-                "Radius, in dem ein vom Mitspieler aufgehobener Gegenstand gleichen Namens gesucht wird, wenn die Kennung nicht passt");
+                "Suchradius für gleichnamige Gegenstände beim ersten Abgleich");
             _worldItemsDelaySeconds = _category.CreateEntry("WorldItemsDelaySeconds", 3f, "Host-Welt nach (s)",
                 "So lange müssen Host und Client in derselben Szene sein, bevor der Host seine Gegenstandsliste schickt");
             _worldItemsPerMessage = _category.CreateEntry("WorldItemsPerMessage", 150, "Gegenstände je Nachricht",

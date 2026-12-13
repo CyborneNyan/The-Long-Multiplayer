@@ -39,6 +39,7 @@ namespace TLDMultiplayer.Network
         public static string LastMessage { get; private set; } = string.Empty;
 
         public static ulong LobbyId => _lobby.LobbyId;
+        public static event Action Ended;
 
         private static readonly SteamLobby _lobby = new SteamLobby();
         private static float _nextLobbyPoll;
@@ -152,6 +153,8 @@ namespace TLDMultiplayer.Network
             PeerConnections.RemoveAll(sendGoodbye: true);
             _lobby.Leave();
             State = SessionState.Idle;
+            PeerConnections.IsHost = false;
+            Ended?.Invoke();
             LastMessage = "Sitzung verlassen";
             Log.Info("Sitzung verlassen");
         }

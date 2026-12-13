@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <NuGetAudit>false</NuGetAudit>
+    <Mod>../../src/TLDMultiplayer</Mod>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(Mod)/Network/Messages/*.cs;$(Mod)/Network/PeerConnections.cs;$(Mod)/Core/ModInfo.cs" />
+    <Compile Include="$(Mod)/Sync/ItemSync.cs;$(Mod)/Sync/WorldItemSync.cs;$(Mod)/Sync/ItemChannel.cs;$(Mod)/Sync/ContainerSync.cs;$(Mod)/Sync/SessionRecords.cs" />
+  </ItemGroup>
+</Project>

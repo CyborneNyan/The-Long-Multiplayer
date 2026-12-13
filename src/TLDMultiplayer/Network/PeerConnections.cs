@@ -23,6 +23,8 @@ namespace TLDMultiplayer.Network
             public float LastHelloSent = float.NegativeInfinity;
             public float LastHeartbeatSent = float.NegativeInfinity;
             public float LastReceived;
+            public bool Background;
+            public bool? BackgroundSent;
         }
 
         /// <summary>Verbindung zu einem Spieler steht (Versionen geprüft).</summary>
@@ -57,6 +59,10 @@ namespace TLDMultiplayer.Network
             MessageRouter.Register(MessageId.Reject, OnReject);
             MessageRouter.Register(MessageId.Goodbye, OnGoodbye);
             MessageRouter.Register(MessageId.Heartbeat, (sender, reader) => { }); // Zeitstempel setzt OnAnyMessage
+            MessageRouter.Register(MessageId.Background, (sender, reader) =>
+            {
+                if (IsConnected(sender)) _peers[sender].Background = reader.ReadBool();
+            });
         }
 
         public static bool IsConnected(ulong steamId) => _peers.TryGetValue(steamId, out Peer p) && p.State == PeerState.Connected;
@@ -136,11 +142,12 @@ namespace TLDMultiplayer.Network
                         break;
 
                     case PeerState.Connected:
-                        if (now - peer.LastReceived > Config.ConnectionTimeoutSeconds)
+                        if (now - peer.LastReceived > TimeoutFor(peer))
                         {
                             lost.Add(id);
                             break;
                         }
+                        ReportFocus(id, peer, Application.isFocused);
                         if (now - peer.LastHeartbeatSent >= Config.HeartbeatSeconds)
                         {
                             peer.LastHeartbeatSent = now;
@@ -158,9 +165,27 @@ namespace TLDMultiplayer.Network
             }
             foreach (ulong id in lost)
             {
-                Log.Warning($"P2P: Verbindung zu {id} verloren (seit {Config.ConnectionTimeoutSeconds} s keine Nachricht)");
+                if (!_peers.ContainsKey(id)) continue;
+                Log.Warning($"P2P: Verbindung zu {id} verloren (seit {TimeoutFor(_peers[id])} s keine Nachricht)");
                 ConnectionLost?.Invoke(id);
             }
+        }
+
+        private static float TimeoutFor(Peer peer) => peer.Background
+            ? Math.Max(Config.ConnectionTimeoutSeconds, Config.BackgroundTimeoutSeconds)
+            : Config.ConnectionTimeoutSeconds;
+
+        internal static void ReportFocus(bool focused)
+        {
+            foreach (var pair in _peers)
+                if (pair.Value.State == PeerState.Connected) ReportFocus(pair.Key, pair.Value, focused);
+        }
+
+        private static void ReportFocus(ulong id, Peer peer, bool focused)
+        {
+            if (peer.BackgroundSent == !focused) return;
+            var message = new MessageWriter(MessageId.Background).WriteBool(!focused).ToArray();
+            if (SteamP2P.Send(id, message, reliable: true)) peer.BackgroundSent = !focused;
         }
 
         private static void OnAnyMessage(ulong sender, byte[] data)

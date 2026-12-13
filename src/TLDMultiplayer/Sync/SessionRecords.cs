@@ -44,6 +44,11 @@ namespace TLDMultiplayer.Sync
             _apply = apply;
             PeerConnections.Connected += OnPeerConnected;
             PeerConnections.Removed += OnPeerRemoved;
+            NetworkSession.Ended += () =>
+            {
+                _records.Clear();
+                _lastCheck = float.NegativeInfinity;
+            };
         }
 
         /// <summary>Stand merken. applied = true: bei uns schon so (eigene Änderung).</summary>

@@ -29,9 +29,7 @@ namespace TLDMultiplayer.Sync
             public ulong SearchedBy;
             public bool Applied;
             public bool NotFoundLogged;
-            // Beim ersten Öffnen leeren, danach nicht mehr (sonst wären selbst hineingelegte Sachen weg).
-            // Mehrere Patches feuern beim selben Öffnen, daher ein kurzes Zeitfenster.
-            public float OpenClearUntil = float.NaN;
+            public bool Opened;
         }
 
         // Schlüssel: Szene + "|" + GUID
@@ -42,7 +40,6 @@ namespace TLDMultiplayer.Sync
         private static readonly HashSet<int> _knownInspected = new HashSet<int>();
         private static string _knownScene;
         private static bool _registered;
-        private const float OpenClearWindowSeconds = 10f;
 
         /// <summary>true, während die Mod selbst einen Container markiert (Patch soll das nicht melden).</summary>
         public static bool Applying { get; private set; }
@@ -54,6 +51,13 @@ namespace TLDMultiplayer.Sync
             MessageRouter.Register(MessageId.ContainerSearched, OnContainerSearched);
             PeerConnections.Connected += OnPeerConnected;
             PeerConnections.Removed += OnPeerRemoved;
+            NetworkSession.Ended += () =>
+            {
+                _entries.Clear();
+                _knownInspected.Clear();
+                _knownScene = null;
+                _lastCheck = _lastPoll = float.NegativeInfinity;
+            };
         }
 
         /// <summary>Alle Container der Szene prüfen: neu als durchsucht markierte melden.</summary>
@@ -172,6 +176,12 @@ namespace TLDMultiplayer.Sync
                     return;
                 }
 
+                if (container.m_Inspected)
+                {
+                    // Bereits lokal benutzt, z. B. als Lager vor dem erneuten Beitritt.
+                    entry.Applied = entry.Opened = true;
+                    return;
+                }
                 Applying = true;
                 string result = Clear(container);
                 entry.Applied = true;
@@ -203,9 +213,13 @@ namespace TLDMultiplayer.Sync
                 if (scene == null || guid == null) return;
                 if (!_entries.TryGetValue(Key(scene, guid), out Entry entry)) return;
                 if (entry.SearchedBy == NetworkSession.LocalSteamId) return; // selbst durchsucht: nicht anfassen
-                float now = UnityEngine.Time.unscaledTime;
-                if (float.IsNaN(entry.OpenClearUntil)) entry.OpenClearUntil = now + OpenClearWindowSeconds;
-                else if (now > entry.OpenClearUntil) return; // schon beim ersten Öffnen geleert
+                if (entry.Opened) return;
+                entry.Opened = true;
+                if (!entry.Applied && container.m_Inspected)
+                {
+                    entry.Applied = true;
+                    return;
+                }
 
                 Applying = true;
                 string result = Clear(container);

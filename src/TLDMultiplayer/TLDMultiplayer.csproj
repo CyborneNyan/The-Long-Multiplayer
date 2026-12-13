@@ -11,7 +11,7 @@
     <Nullable>disable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <Version>0.0.1</Version>
+    <Version>0.0.2</Version>
 
     <!-- Build-Ausgabe nach build\ im Projektwurzelordner -->
     <OutputPath>$(MSBuildThisFileDirectory)..\..\build\</OutputPath>
@@ -44,7 +44,7 @@
   </Target>
 
   <!-- Nach jedem erfolgreichen Build nur die eigene Mod-DLL in den Mods-Ordner des Spiels kopieren (Roadmap 0.4) -->
-  <Target Name="DeployToModsFolder" AfterTargets="Build">
+  <Target Name="DeployToModsFolder" AfterTargets="Build" Condition="'$(DeployToGame)' != 'false'">
     <PropertyGroup>
       <ModsDir>$(TLDGamePath)\Mods</ModsDir>
     </PropertyGroup>
