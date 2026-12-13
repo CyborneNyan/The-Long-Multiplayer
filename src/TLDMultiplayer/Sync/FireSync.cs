@@ -1,0 +1,168 @@
+using System;
+using System.Collections.Generic;
+using TLDMultiplayer.Core;
+using TLDMultiplayer.Network;
+using TLDMultiplayer.Network.Messages;
+using UnityEngine;
+using Campfire = Il2Cpp.Campfire;
+using Fire = Il2Cpp.Fire;
+using FireManager = Il2Cpp.FireManager;
+using FireState = Il2Cpp.FireState;
+using GameManager = Il2Cpp.GameManager;
+using ObjectGuid = Il2Cpp.ObjectGuid;
+
+namespace TLDMultiplayer.Sync
+{
+    /// <summary>
+    /// Roadmap 3.4: Feuer (entschieden 2026-12-13: Öfen/Kamine und selbst gebaute Lagerfeuer).
+    /// Statt viele Spielmethoden zu patchen, prüft die Mod im Takt von Config.FireSyncSeconds alle Feuerstellen der Szene
+    /// (FireManager.m_Fires): Ändert sich der Zustand (an/aus/Glut), steigt die Restbrenndauer (nachgelegt)
+    /// oder kommt eine neue Feuerstelle dazu (Lagerfeuer gebaut), wird der Stand als Spielstand-Daten (Fire.Serialize) gesendet.
+    /// Der Mitspieler übernimmt ihn mit Fire.Deserialize; fehlt ein Lagerfeuer, wird es erzeugt (FireManager.InstantiateCampFire).
+    /// Spielklassen siehe docs\Spielklassen.md.
+    /// </summary>
+    public static class FireSync
+    {
+        private struct Known
+        {
+            public FireState State;
+            public float Remaining;
+        }
+
+        private static SessionRecords _records;
+        private static readonly Dictionary<string, Known> _known = new Dictionary<string, Known>();
+        private static string _knownScene;
+        private static float _lastPoll = float.NegativeInfinity;
+        private static bool _registered;
+
+        public static void Init()
+        {
+            if (_registered) return;
+            _registered = true;
+            _records = new SessionRecords("FireSync", Apply);
+            MessageRouter.Register(MessageId.FireState, OnReceived);
+        }
+
+        public static void Update(float now)
+        {
+            _records?.Update(now);
+            if (!WorldIds.LocalReady(now) || now - _lastPoll < Config.FireSyncSeconds) return;
+            _lastPoll = now;
+            Poll();
+        }
+
+        // ---- Eigene Änderungen erkennen ----
+
+        private static void Poll()
+        {
+            string scene = PlayerSync.LocalScene;
+            bool baseline = scene != _knownScene; // erste Prüfung in der Szene: nur merken, nichts senden
+            if (baseline)
+            {
+                _known.Clear();
+                _knownScene = scene;
+            }
+            bool connected = PeerConnections.GetConnected().Count > 0;
+
+            var fires = FireManager.m_Fires;
+            if (fires == null) return;
+            for (int i = 0; i < fires.Count; i++)
+            {
+                Fire fire = fires[i];
+                if (fire == null) continue;
+                string guid = WorldIds.GetGuid(fire.gameObject);
+                if (guid == null) continue;
+
+                var now = new Known { State = fire.GetFireState(), Remaining = fire.GetRemainingLifeTimeSeconds() };
+                bool isNew = !_known.TryGetValue(guid, out Known before);
+                _known[guid] = now;
+                if (baseline || !connected) continue;
+
+                string reason = null;
+                if (isNew) reason = fire.m_Campfire != null ? "neues Lagerfeuer" : "neue Feuerstelle";
+                else if (now.State != before.State) reason = $"{before.State} → {now.State}";
+                else if (now.Remaining > before.Remaining + Config.FireFuelThresholdSeconds) reason = $"nachgelegt (+{(now.Remaining - before.Remaining) / 60f:F0} min)";
+                if (reason == null) continue;
+
+                Send(fire, guid, scene, reason);
+            }
+        }
+
+        private static void Send(Fire fire, string guid, string scene, string reason)
+        {
+            try
+            {
+                Campfire campfire = fire.m_Campfire;
+                Transform root = campfire != null ? campfire.transform : fire.transform;
+                byte[] data = new MessageWriter(MessageId.FireState)
+                    .WriteString(scene).WriteString(guid).WriteBool(campfire != null)
+                    .WriteVector3(root.position).WriteQuaternion(root.rotation)
+                    .WriteString(fire.Serialize() ?? string.Empty)
+                    .WriteString(campfire != null ? campfire.Serialize() ?? string.Empty : string.Empty)
+                    .ToArray();
+                _records.RememberAndSend(guid, scene, data);
+                Log.Info($"FireSync: Feuer {guid} in {scene}: {reason}, Zustand {fire.GetFireState()}, Rest {fire.GetRemainingLifeTimeSeconds() / 60f:F0} min, an Mitspieler gemeldet");
+            }
+            catch (Exception ex)
+            {
+                Log.Error($"FireSync: Feuer {guid} konnte nicht gemeldet werden", ex);
+            }
+        }
+
+        // ---- Empfang und Anwenden ----
+
+        private static void OnReceived(ulong sender, MessageReader reader)
+        {
+            if (!PeerConnections.IsConnected(sender)) return;
+            string scene = reader.ReadString();
+            string guid = reader.ReadString();
+            bool isCampfire = reader.ReadBool();
+            Vector3 position = reader.ReadVector3();
+            Quaternion rotation = reader.ReadQuaternion();
+            string fireData = reader.ReadString();
+            string campfireData = reader.ReadString();
+            byte[] data = new MessageWriter(MessageId.FireState)
+                .WriteString(scene).WriteString(guid).WriteBool(isCampfire)
+                .WriteVector3(position).WriteQuaternion(rotation).WriteString(fireData).WriteString(campfireData)
+                .ToArray();
+            _records.Remember(guid, scene, data, applied: false);
+            Log.Info($"FireSync: {NetworkSession.GetName(sender)}: Feuer{(isCampfire ? " (Lagerfeuer)" : "")} in {scene} geändert ({guid})");
+        }
+
+        private static ApplyResult Apply(MessageReader reader)
+        {
+            string scene = reader.ReadString();
+            string guid = reader.ReadString();
+            bool isCampfire = reader.ReadBool();
+            Vector3 position = reader.ReadVector3();
+            Quaternion rotation = reader.ReadQuaternion();
+            string fireData = reader.ReadString();
+            string campfireData = reader.ReadString();
+
+            Fire fire = FireManager.FindFireByGuid(guid);
+            if (fire == null && isCampfire)
+            {
+                FireManager manager = GameManager.GetFireManagerComponent();
+                fire = manager != null ? manager.InstantiateCampFire() : null;
+                if (fire == null)
+                {
+                    Log.Warning($"FireSync: Lagerfeuer {guid} konnte nicht erzeugt werden");
+                    return ApplyResult.Done;
+                }
+                Transform root = fire.m_Campfire != null ? fire.m_Campfire.transform : fire.transform;
+                root.SetPositionAndRotation(position, rotation);
+                ObjectGuid.MaybeAttachObjectGuidAddOrReplace(fire.gameObject, guid);
+                Log.Info($"FireSync: Lagerfeuer {guid} bei {PlayerSync.Format(position)} erzeugt");
+            }
+            if (fire == null) return ApplyResult.NotFound;
+
+            FireState before = fire.GetFireState();
+            if (isCampfire && fire.m_Campfire != null && campfireData.Length > 0) fire.m_Campfire.Deserialize(campfireData);
+            if (fireData.Length > 0) fire.Deserialize(fireData);
+            FireState after = fire.GetFireState();
+            _known[guid] = new Known { State = after, Remaining = fire.GetRemainingLifeTimeSeconds() }; // kein Echo
+            Log.Info($"FireSync: Feuer {guid} übernommen: {before} → {after}, Rest {fire.GetRemainingLifeTimeSeconds() / 60f:F0} min");
+            return ApplyResult.Done;
+        }
+    }
+}
