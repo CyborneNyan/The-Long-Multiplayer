@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using TLDMultiplayer.Core;
+using UnityEngine;
 using TLDMultiplayer.Network.Steam;
 
 namespace TLDMultiplayer.Network
@@ -98,6 +99,43 @@ namespace TLDMultiplayer.Network
         }
 
         /// <summary>Sitzung verlassen: Goodbye senden, P2P schließen, Lobby verlassen.</summary>
+        private static float _lastFrame = float.NaN;
+        private static bool _backgroundActive;
+        private static bool _previousRunInBackground;
+
+        /// <summary>
+        /// Solange eine Sitzung offen ist, läuft das Spiel auch minimiert/im Hintergrund weiter,
+        /// damit Herzschlag und Positionen nicht ausbleiben (Roadmap 2.8). Danach alter Wert.
+        /// </summary>
+        private static void UpdateBackgroundMode()
+        {
+            bool wanted = State != SessionState.Idle;
+            if (wanted == _backgroundActive) return;
+            _backgroundActive = wanted;
+            if (wanted)
+            {
+                _previousRunInBackground = Application.runInBackground;
+                Application.runInBackground = true;
+                Log.Info($"Hintergrundbetrieb an (Spiel läuft minimiert weiter, vorher {(_previousRunInBackground ? "an" : "aus")})");
+            }
+            else
+            {
+                Application.runInBackground = _previousRunInBackground;
+                Log.Info($"Hintergrundbetrieb wieder {(_previousRunInBackground ? "an" : "aus")} (wie vor der Sitzung)");
+            }
+        }
+
+        /// <summary>Lange Lücke zwischen zwei Frames = eigenes Spiel stand still: Zeitlimits neu starten.</summary>
+        private static void DetectStall(float now)
+        {
+            float gap = float.IsNaN(_lastFrame) ? 0f : now - _lastFrame;
+            _lastFrame = now;
+            if (gap <= Config.StallSeconds) return;
+            if (State != SessionState.Hosting && State != SessionState.Joined) return;
+            PeerConnections.RestartTimers(now);
+            Log.Info($"Spiel stand {gap:F1} s still, Verbindungs-Zeitlimits neu gestartet");
+        }
+
         public static void Leave()
         {
             if (State == SessionState.Idle) return;
@@ -115,6 +153,9 @@ namespace TLDMultiplayer.Network
 
             try
             {
+                UpdateBackgroundMode();
+                DetectStall(now);
+
                 // Eigene Steam-Pipe jeden Frame abarbeiten, damit keine Ergebnisse liegen bleiben
                 SteamPipe.RunFrame();
                 if (State == SessionState.Idle) return;

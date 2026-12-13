@@ -95,6 +95,19 @@ namespace TLDMultiplayer.Network
                 Remove(id, sendGoodbye);
         }
 
+        /// <summary>
+        /// Das eigene Spiel stand still (keine Frames). Zeitlimits für alle Mitspieler neu starten,
+        /// damit man nicht trennt, nur weil man selbst gehangen hat (Roadmap 2.8).
+        /// </summary>
+        public static void RestartTimers(float now)
+        {
+            foreach (Peer peer in _peers.Values)
+            {
+                peer.LastReceived = now;
+                if (peer.State == PeerState.Connecting) peer.AddedAt = now;
+            }
+        }
+
         /// <summary>Jeden Frame: Nachrichten abholen, Hello wiederholen.</summary>
         public static void Update(float now)
         {

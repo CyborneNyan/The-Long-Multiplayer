@@ -62,6 +62,8 @@ Seit Protokoll 4 (Roadmap 2.4): Im Hauptmenü oder beim Laden wird alle `NotInGa
 | Spieler verlässt die Steam-Lobby | Mitgliederliste | entfernt den Spieler | Host weg → Sitzung beendet |
 | Lobby bei Steam weg | Mitgliederzahl 0 | Sitzung beendet | Sitzung beendet |
 
+Seit Roadmap 2.8: Während einer Sitzung läuft das Spiel auch minimiert weiter (`Application.runInBackground = true`, danach alter Wert). Stand das eigene Spiel trotzdem länger als `StallSeconds` (2 s) still, werden danach die eigenen Zeitlimits für alle Mitspieler neu gestartet (man trennt nicht wegen der eigenen Pause). Die Gegenseite kann bei einer eigenen Pause über 10 s weiterhin trennen.
+
 Hinweis: Hat der Host einen Spieler wegen Zeitüberschreitung entfernt, verbindet er sich mit ihm erst wieder, wenn dieser die Lobby verlässt und neu beitritt. Der Client verlässt nach eigener Zeitüberschreitung die Lobby ohnehin selbst.
 
 ## Regeln für Änderungen
