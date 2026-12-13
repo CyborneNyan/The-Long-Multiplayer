@@ -11,12 +11,7 @@ namespace TLDMultiplayer.Patches
     internal static class MainMenuConfigurePatch
     {
         private static void Prefix(Panel_MainMenu __instance) => MainMenuEntry.BeforeConfigure(__instance);
-    }
 
-    [HarmonyPatch(typeof(Panel_MainMenu), nameof(Panel_MainMenu.GetActionFromType))]
-    internal static class MainMenuActionPatch
-    {
-        private static void Postfix(Panel_MainMenu.MainMenuItem.MainMenuItemType type, ref Il2CppSystem.Action __result)
-            => MainMenuEntry.ActionFor(type, ref __result);
+        private static void Postfix(Panel_MainMenu __instance) => MainMenuEntry.AfterConfigure(__instance);
     }
 }

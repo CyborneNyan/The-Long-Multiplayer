@@ -10,14 +10,15 @@ namespace TLDMultiplayer.UI
     /// <summary>
     /// Roadmap 1.6: Eintrag „Multiplayer“ im Hauptmenü, öffnet das Lobby-Fenster (F6 bleibt).
     /// Das Spiel baut das Hauptmenü in Panel_MainMenu.ConfigureMenu aus der Liste m_MenuItems; jeder Eintrag hat einen
-    /// MainMenuItemType, GetActionFromType liefert die Klick-Aktion. Die Mod fügt vor „Beenden“ einen Eintrag mit eigenem
-    /// Typ-Wert ein und liefert für diesen Wert die Aktion. Spielklassen siehe docs\Spielklassen.md.
+    /// MainMenuItemType. Die Mod fügt vor „Beenden“ einen Eintrag mit eigenem Typ-Wert ein und setzt nach dem Aufbau
+    /// im BasicMenu-Eintrag (BasicMenuItemModel) Klick-Aktion und Beschreibung. Spielklassen siehe docs\Spielklassen.md.
     /// </summary>
     public static class MainMenuEntry
     {
         // Eigener Wert außerhalb der Spiel-Werte (Sandbox … Debug)
         private const MainMenuItemType MultiplayerType = (MainMenuItemType)100;
         private const string Label = "Multiplayer";
+        private const string Description = "Zusammen mit Steam-Freunden spielen: hosten oder beitreten.";
 
         private static Il2CppSystem.Action _action;
         private static bool _loggedAdded;
@@ -50,11 +51,33 @@ namespace TLDMultiplayer.UI
             }
         }
 
-        internal static void ActionFor(MainMenuItemType type, ref Il2CppSystem.Action result)
+        /// <summary>
+        /// Nach dem Aufbau: Aktion und Beschreibung des Menüpunkts direkt setzen. Der Weg über GetActionFromType
+        /// griff im Test 2026-12-13 nicht (Klick ohne Wirkung), die Beschreibung zeigte „GAMEPLAY_Description100“.
+        /// </summary>
+        internal static void AfterConfigure(Panel_MainMenu panel)
         {
-            if (type != MultiplayerType) return;
-            _action ??= DelegateSupport.ConvertDelegate<Il2CppSystem.Action>(new Action(OnClick));
-            result = _action;
+            try
+            {
+                var models = panel?.m_BasicMenu?.m_ItemModelList;
+                if (models == null) return;
+                foreach (var model in models)
+                {
+                    if (model == null || (model.m_Value != (int)MultiplayerType && model.m_LabelText != Label)) continue;
+                    _action ??= DelegateSupport.ConvertDelegate<Il2CppSystem.Action>(new Action(OnClick));
+                    model.m_Action = _action;
+                    model.m_DescriptionText = Description;
+                    Log.Debug($"Hauptmenü: Multiplayer-Eintrag verbunden (Id '{model.m_Id}', Index {model.m_ItemIndex}, Label '{model.m_LabelText}')");
+                    return;
+                }
+                Log.Warning("Hauptmenü: Multiplayer-Eintrag nach dem Aufbau nicht gefunden");
+                foreach (var model in models)
+                    if (model != null) Log.Debug($"Hauptmenü: Eintrag Id '{model.m_Id}', Wert {model.m_Value}, Label '{model.m_LabelText}'");
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Hauptmenü: Multiplayer-Eintrag konnte nicht verbunden werden", ex);
+            }
         }
 
         private static void OnClick()
