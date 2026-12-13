@@ -83,7 +83,15 @@ Weitere, noch nicht genutzt, aber für später interessant:
 - Aufbau über `BasicMenu.Reset()`, `AddItem(...)` je Eintrag, `SetBackAction(Action)` (Esc/Zurück), `Refresh()`, `SetItemSelectable(int, bool)`, `SetItemSelected(int)`, `GetSelectedItemIndex()`. Farben aus `m_ButtonTextColor_Normal`/`_Hover`.
 - Label und Beschreibung werden als Klartext angezeigt (unbekannte Übersetzungs-IDs erscheinen unverändert, Test 1.6).
 - Klick-Aktionen werden erst im nächsten Frame ausgeführt, damit das Menü nicht während der Klick-Verarbeitung umgebaut wird.
-- Wiederherstellen: `SetBackAction(null)`, `Reset()`, `Panel_MainMenu.ConfigureMenu()`. Weiter zur Spielstand-Auswahl: `Panel_MainMenu.OnSandbox()`.
+- Wiederherstellen: `Reset()`, dann `Panel_MainMenu.OnMainMenuTop()` (nur `ConfigureMenu()` ließ das Menü im Test unsichtbar). Weiter zur Spielstand-Auswahl: `Panel_MainMenu.OnSandbox()` (öffnet das Survival-Menü „Neu / Fortsetzen / Laden“, Test bestätigt).
+- Nach einem Umbau verschieben sich die Einträge: Klicks kurz sperren (`MenuClickGuardSeconds`), sonst trifft ein Doppelklick einen anderen Eintrag.
+- `BasicMenu`-Felder: `m_ItemModelList` (`List<BasicMenuItemModel>`), `m_OnClickBackAction`, `GetItemCount()`, `IsEnabled()`. `BasicMenuItemModel`: `m_Id`, `m_Value`, `m_ItemIndex`, `m_Action`, `m_LabelText`, `m_DescriptionText`, `m_SecondaryText`, `m_Selectable`.
+
+## Pausenmenü (1.9)
+
+- `Il2Cpp.Panel_PauseMenu`: `ConfigureMenu()` baut `m_BasicMenu` aus `m_MenuItems` (`List<Panel_PauseMenu.PauseMenuItemType>`: BackToGame, Badges, Options, Quit, Debug) über `AddMenuItem(int itemIndex)` und `GetActionFromType(PauseMenuItemType)`.
+- Weitere: `Enable(bool)`, `OnDone()` (zurück ins Spiel), `OnOptions()`, `OnQuitGame()`/`DoQuitGame()`, `m_BasicMenuRoot`.
+- Die Mod fügt während einer Sitzung den Typ-Wert 100 vor „Beenden“ ein und setzt nach dem Aufbau Label, Beschreibung und Aktion (`UI\PauseMenuEntry.cs`). Fehlt der Eintrag nach dem Aufbau, wird er direkt per `AddItem` eingefügt. Welcher der beiden Wege greift, steht im Log; im Spiel zu prüfen.
 
 ## Fokus / Minimieren
 

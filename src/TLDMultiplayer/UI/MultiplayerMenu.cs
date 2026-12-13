@@ -197,7 +197,7 @@ namespace TLDMultiplayer.UI
             return sb.ToString();
         }
 
-        private static string StatusText()
+        internal static string StatusText()
         {
             var sb = new StringBuilder();
             switch (NetworkSession.State)
