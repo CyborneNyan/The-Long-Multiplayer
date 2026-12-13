@@ -17,6 +17,12 @@ namespace TLDMultiplayer.Patches
         private static bool Prefix(int __0, bool __1)
         {
             if (RestSync.Bypass || !RestSync.ShouldCoordinate()) return true;
+            if (!RestSync.GameAllowsSleep(__0))
+            {
+                // Spiel würde ablehnen (z. B. nicht müde genug): normal weiter, das Spiel zeigt seine Meldung
+                Log.Info($"RestPatches: Schlafen {__0} h würde das Spiel ablehnen, kein Wunsch an den Mitspieler");
+                return true;
+            }
             Log.Debug($"RestPatches: DoRest({__0}, {__1}) angehalten");
             RestSync.RequestLocal(__0, passTimeOnly: false, wakeAtFullRest: __1);
             return false;

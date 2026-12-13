@@ -66,6 +66,29 @@ namespace TLDMultiplayer.Sync
             return false;
         }
 
+        /// <summary>
+        /// Würde das Spiel jetzt so lange Schlafen erlauben (genug Müdigkeit, keine Angst)?
+        /// Wenn nicht, soll das Spiel normal reagieren (eigene Meldung), statt einen Wunsch zu senden.
+        /// Bei Fehlern true, dann wie bisher abstimmen.
+        /// </summary>
+        public static bool GameAllowsSleep(int hours)
+        {
+            try
+            {
+                var rest = GameManager.GetRestComponent();
+                if (rest == null) return true;
+                bool allowed = rest.AllowedToSleepAmount(hours);
+                bool fear = rest.IsFearOrAnxietyPreventingSleep();
+                Log.Debug($"RestSync: Spiel-Prüfung für {hours} h: erlaubt={allowed}, Angst={fear}");
+                return allowed && !fear;
+            }
+            catch (Exception ex)
+            {
+                Log.Error("RestSync: Prüfung, ob Schlafen erlaubt ist, fehlgeschlagen", ex);
+                return true;
+            }
+        }
+
         /// <summary>Aus dem Patch: Spieler hat Schlafen/Warten gewählt. Statt zu starten auf den Mitspieler warten.</summary>
         public static void RequestLocal(float hours, bool passTimeOnly, bool wakeAtFullRest)
         {
