@@ -92,7 +92,8 @@ namespace TLDMultiplayer.Sync
                 if (baseline)
                 {
                     // Feuer, das schon brennt (z. B. aus dem Spielstand), sonst würde es nie übertragen (Test 2026-12-13)
-                    if (now.State == FireState.FullBurn) Send(fire, guid, scene, "brennt bereits");
+                    // Nur echte Flammen: Glut hat im Spiel auch FullBurn, aber 0 min Rest (Test 2026-12-14)
+                    if (IsBurning(fire)) Send(fire, guid, scene, "brennt bereits");
                     continue;
                 }
 
@@ -103,6 +104,8 @@ namespace TLDMultiplayer.Sync
                 if (reason == null) continue;
                 // Zwischenstände beim Anzünden nicht senden, „Aus“ auch nicht (nur neue Lagerfeuer dürfen aus sein)
                 if (!IsSendable(now.State) && !(isNew && now.State == FireState.Off)) continue;
+                // Heruntergebrannt (nur noch Glut): nicht als brennend melden, das passiert beim anderen von selbst
+                if (now.State == FireState.FullBurn && !IsBurning(fire)) continue;
 
                 Send(fire, guid, scene, reason);
             }
@@ -268,6 +271,14 @@ namespace TLDMultiplayer.Sync
                 Log.Info($"FireSync: Lagerfeuer {guid} bei {PlayerSync.Format(position)} erzeugt");
             }
             if (fire == null) return ApplyResult.NotFound;
+
+            if (target == FireState.FullBurn && remaining <= 0f)
+            {
+                // Ausgebrannt bzw. nur Glut: nicht anzünden, eigenes Feuer unverändert lassen
+                // (Test 2026-12-14: Anzünden mit 0 min Rest löschte sonst bei beiden die Glut)
+                Log.Info($"FireSync: Feuer {guid} ohne Restbrenndauer gemeldet, nicht übernommen ({Describe(fire)})");
+                return ApplyResult.Done;
+            }
 
             FireState before = fire.GetFireState();
             if (isCampfire && fire.m_Campfire != null && campfireData.Length > 0) fire.m_Campfire.Deserialize(campfireData);
