@@ -4,7 +4,7 @@ namespace TLDMultiplayer.Core
     public static class ModInfo
     {
         public const string Name = "TLDMultiplayer";
-        public const string Version = "0.0.5";
+        public const string Version = "0.0.6";
         public const string Author = "CyborneNyan";
 
         /// <summary>

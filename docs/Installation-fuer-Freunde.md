@@ -2,7 +2,7 @@
 
 Dauert etwa 10 Minuten. Gespielt wird nur im **Survival-Modus**, zu zweit.
 
-> **Testphase (Mod-Version 0.0.5):** Bitte einen **eigenen Test-Spielstand** anlegen, nicht den Hauptspielstand. Beim Abgleich entfernt die Mod beim Mitspieler herumliegende Gegenstände, die beim Host nicht liegen, und das Spiel speichert das.
+> **Testphase (Mod-Version 0.0.6):** Bitte einen **eigenen Test-Spielstand** anlegen, nicht den Hauptspielstand. Beim Abgleich entfernt die Mod beim Mitspieler herumliegende Gegenstände, die beim Host nicht liegen, und das Spiel speichert das.
 
 ## Voraussetzungen
 
