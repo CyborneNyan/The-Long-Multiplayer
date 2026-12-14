@@ -1,4 +1,4 @@
-# The Long Dark Multiplayer – Installation für Tester
+# The Long Multiplayer – Installation für Tester
 
 Dauert etwa 10 Minuten. Gespielt wird nur im **Survival-Modus**, zu zweit.
 
