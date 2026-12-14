@@ -47,6 +47,8 @@ namespace TLDMultiplayer.Sync
         public static void Update(float now)
         {
             if (!PeerConnections.IsHost || PlayerSync.LocalScene == null) return;
+            // Direkt nach dem Laden liefert das Spiel kurz eine alte Wetterstufe (Test 2026-12-14: Clear, 1 s später LightFog)
+            if (now - PlayerSync.LocalSceneChangedAt < Config.WeatherSceneSettleSeconds) return;
             if (!TryReadLocal(out string region, out WeatherStage stage)) return;
             if (stage == _lastSentStage && now - _lastSent < Config.WeatherSyncSeconds) return;
 
