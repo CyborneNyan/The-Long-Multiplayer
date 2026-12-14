@@ -44,6 +44,8 @@ Weitere, noch nicht genutzt, aber für später interessant:
 - `GameManager.GetRestComponent()` → `Il2Cpp.Rest`: `AllowedToSleepAmount(int)` (bool, vermutlich „darf so lange schlafen“, im Test zu bestätigen), `IsFearOrAnxietyPreventingSleep()` (bool), `IsSleeping()`, `EndSleeping(bool interrupted)`, `BeginSleeping(...)` (mehrere Parameter), `AccelerateTimeOfDay`.
 - `GameManager.GetPassTime()` → `Il2Cpp.PassTime`: `IsPassingTime()`, `Begin(float, Bed)`, `End()`.
 - Bestätigt (Test 2026-12-13): verzögerter Aufruf von `DoRest` startet den Schlaf normal; `EndSleeping(false)` weckt auf. Das Spiel lehnt Schlafen bei zu wenig Müdigkeit erst innerhalb von `DoRest` ab.
+- Befund (Test 2026-12-14): Nach „Schlafen“ ist das Rast-Menü schon geschlossen, auch wenn `DoRest` angehalten wird; Esc öffnet danach direkt das Pausenmenü, `OnCancel` wird nicht aufgerufen. Abbruch beim Warten auf den Mitspieler daher über Pausenmenü (`Panel_PauseMenu.ConfigureMenu`), Bewegung und Zeitlimit.
+- `GetCancelAction()` (Action) existiert: Die Fortschrittsanzeige beim Schlafen/Warten bietet vermutlich einen Abbruch an (im Spiel prüfen).
 - Noch im Spiel zu bestätigen: ob `DoPassTime` nach verzögertem Aufruf normal startet und ob `EndSleeping(false)` bzw. `PassTime.End()` sauber aufwecken.
 
 ## Container (3.2)

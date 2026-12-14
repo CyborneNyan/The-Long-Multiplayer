@@ -31,6 +31,9 @@ namespace TLDMultiplayer.Sync
         private static bool _active;
         private static bool _sawRunning;
         private static float _startedAt;
+        // Wunsch gestellt um (unscaledTime) und Spielerposition dabei, für den Abbruch beim Warten auf den Mitspieler
+        private static float _requestedAt;
+        private static Vector3? _requestedPos;
         private static bool _endedByRemote;
         private static bool _registered;
         private static GUIStyle _overlayStyle;
@@ -93,12 +96,17 @@ namespace TLDMultiplayer.Sync
         public static void RequestLocal(float hours, bool passTimeOnly, bool wakeAtFullRest)
         {
             _local = new Request { Hours = hours, PassTimeOnly = passTimeOnly, WakeAtFullRest = wakeAtFullRest };
+            _requestedAt = Time.unscaledTime;
+            _requestedPos = ReadPlayerPosition();
             Log.Info($"RestSync: eigener Wunsch {Describe(_local)}, warte auf Mitspieler");
             SendToAll(new MessageWriter(MessageId.RestRequest).WriteFloat(hours).WriteBool(passTimeOnly).ToArray());
             TryStartAsHost();
         }
 
-        /// <summary>Aus dem Patch: Rast-Menü geschlossen, bevor es losging.</summary>
+        /// <summary>
+        /// Eigenen Wunsch zurückziehen, bevor es losging (Pausenmenü geöffnet, bewegt, Zeitlimit, Rast-Menü abgebrochen).
+        /// Test 2026-12-14: Das Rast-Menü ist beim Warten schon zu, „Menü schließen“ allein reichte nicht.
+        /// </summary>
         public static void CancelLocal(string reason)
         {
             if (_local == null || _active) return;
@@ -110,6 +118,7 @@ namespace TLDMultiplayer.Sync
         /// <summary>Jeden Frame: Ende des gemeinsamen Schlafens/Wartens erkennen.</summary>
         public static void Update(float now)
         {
+            CheckPendingRequest(now);
             if (!_active) return;
 
             bool running = IsLocalResting();
@@ -138,7 +147,7 @@ namespace TLDMultiplayer.Sync
         {
             string text = null;
             if (_local != null && !_active)
-                text = $"Warte auf Mitspieler: {Describe(_local)} … (Menü schließen = abbrechen)";
+                text = $"Warte auf Mitspieler: {Describe(_local)} … (Esc oder Bewegen = abbrechen)";
             else if (_remote != null && !_active && _local == null)
                 text = $"Mitspieler möchte {Describe(_remote)} – zum gemeinsamen Schlafen/Warten selbst Rast wählen";
             if (text == null) return;
@@ -147,6 +156,36 @@ namespace TLDMultiplayer.Sync
                 _overlayStyle = new GUIStyle(GUI.skin.box) { alignment = TextAnchor.MiddleCenter, fontSize = 16, wordWrap = true };
             const float width = 620f, height = 44f;
             GUI.Box(new Rect((Screen.width - width) / 2f, 40f, width, height), text, _overlayStyle);
+        }
+
+        /// <summary>Beim Warten auf den Mitspieler: abbrechen, wenn man sich bewegt oder das Zeitlimit abläuft.</summary>
+        private static void CheckPendingRequest(float now)
+        {
+            if (_local == null || _active) return;
+            if (now - _requestedAt > Config.RestRequestTimeoutSeconds)
+            {
+                CancelLocal($"Mitspieler hat nach {Config.RestRequestTimeoutSeconds:F0} s nicht mitgemacht");
+                return;
+            }
+            if (_requestedPos == null) return;
+            Vector3? pos = ReadPlayerPosition();
+            if (pos == null) return;
+            float moved = Vector3.Distance(_requestedPos.Value, pos.Value);
+            if (moved > Config.RestCancelMoveDistance)
+                CancelLocal($"bewegt ({moved:F1} m)");
+        }
+
+        private static Vector3? ReadPlayerPosition()
+        {
+            try
+            {
+                Transform player = GameManager.GetPlayerTransform();
+                return player != null ? player.position : (Vector3?)null;
+            }
+            catch (Exception)
+            {
+                return null;
+            }
         }
 
         // ---- Empfang ----

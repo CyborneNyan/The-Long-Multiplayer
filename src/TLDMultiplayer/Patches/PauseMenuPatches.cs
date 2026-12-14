@@ -1,4 +1,5 @@
 using HarmonyLib;
+using TLDMultiplayer.Sync;
 using TLDMultiplayer.UI;
 using Panel_PauseMenu = Il2Cpp.Panel_PauseMenu;
 
@@ -20,6 +21,8 @@ namespace TLDMultiplayer.Patches
 
         private static void Postfix(Panel_PauseMenu __instance)
         {
+            // Roadmap 3.1: Esc beim Warten auf den Mitspieler zieht den Schlaf-/Warte-Wunsch zurück
+            RestSync.CancelLocal("Pausenmenü geöffnet");
             if (!PauseMenuEntry.IsOpen) PauseMenuEntry.AfterConfigure(__instance);
         }
     }

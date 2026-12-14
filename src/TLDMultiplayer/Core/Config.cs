@@ -45,6 +45,8 @@ namespace TLDMultiplayer.Core
         private static MelonPreferences_Entry<float> _weatherTransitionSeconds;
         private static MelonPreferences_Entry<float> _stallSeconds;
         private static MelonPreferences_Entry<float> _restStartTimeoutSeconds;
+        private static MelonPreferences_Entry<float> _restRequestTimeoutSeconds;
+        private static MelonPreferences_Entry<float> _restCancelMoveDistance;
         private static MelonPreferences_Entry<float> _containerCheckSeconds;
         private static MelonPreferences_Entry<float> _fireSyncSeconds;
         private static MelonPreferences_Entry<float> _itemPlacementWatchSeconds;
@@ -149,6 +151,12 @@ namespace TLDMultiplayer.Core
         /// <summary>Hat das gemeinsame Schlafen/Warten nach so vielen Sekunden nicht begonnen, gilt der Start als gescheitert.</summary>
         public static float RestStartTimeoutSeconds => _restStartTimeoutSeconds?.Value ?? 5f;
 
+        /// <summary>Wartet man so viele Sekunden vergeblich auf den Mitspieler, wird der eigene Schlaf-/Warte-Wunsch zurückgezogen.</summary>
+        public static float RestRequestTimeoutSeconds => _restRequestTimeoutSeconds?.Value ?? 120f;
+
+        /// <summary>Bewegt man sich beim Warten auf den Mitspieler weiter als so viele Meter, wird der Wunsch zurückgezogen.</summary>
+        public static float RestCancelMoveDistance => _restCancelMoveDistance?.Value ?? 1f;
+
         /// <summary>Abstand, in dem noch nicht angewendete durchsuchte Container der eigenen Szene gesucht werden.</summary>
         public static float ContainerCheckSeconds => _containerCheckSeconds?.Value ?? 1f;
 
@@ -244,6 +252,10 @@ namespace TLDMultiplayer.Core
                 "Stand das eigene Spiel länger still, werden die Verbindungs-Zeitlimits danach neu gestartet");
             _restStartTimeoutSeconds = _category.CreateEntry("RestStartTimeoutSeconds", 5f, "Schlaf-Start max. (s)",
                 "Sekunden, nach denen ein nicht begonnenes gemeinsames Schlafen/Warten als gescheitert gilt");
+            _restRequestTimeoutSeconds = _category.CreateEntry("RestRequestTimeoutSeconds", 120f, "Warten auf Mitspieler max. (s)",
+                "Sekunden, nach denen der eigene Schlaf-/Warte-Wunsch zurückgezogen wird, wenn der Mitspieler nicht mitmacht");
+            _restCancelMoveDistance = _category.CreateEntry("RestCancelMoveDistance", 1f, "Abbruch ab Bewegung (m)",
+                "Bewegt man sich beim Warten auf den Mitspieler weiter als so viele Meter, wird der Wunsch zurückgezogen");
             _containerCheckSeconds = _category.CreateEntry("ContainerCheckSeconds", 1f, "Container-Prüfung (s)",
                 "Abstand, in dem vom Mitspieler durchsuchte Container in der eigenen Szene gesucht und geleert werden");
             _itemMatchRadius = _category.CreateEntry("ItemMatchRadius", 0.5f, "Item-Suchradius (m)",
