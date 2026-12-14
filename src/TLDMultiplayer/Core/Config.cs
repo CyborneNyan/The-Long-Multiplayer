@@ -41,6 +41,7 @@ namespace TLDMultiplayer.Core
         private static MelonPreferences_Entry<float> _sceneSettleSeconds;
         private static MelonPreferences_Entry<float> _timeSyncSeconds;
         private static MelonPreferences_Entry<float> _timeSyncToleranceMinutes;
+        private static MelonPreferences_Entry<float> _timeSceneSettleSeconds;
         private static MelonPreferences_Entry<float> _weatherSyncSeconds;
         private static MelonPreferences_Entry<float> _weatherTransitionSeconds;
         private static MelonPreferences_Entry<float> _stallSeconds;
@@ -138,6 +139,9 @@ namespace TLDMultiplayer.Core
 
         /// <summary>Weicht die Uhrzeit des Clients um mehr als so viele Spielminuten ab, wird sie übernommen.</summary>
         public static float TimeSyncToleranceMinutes => _timeSyncToleranceMinutes?.Value ?? 2f;
+
+        /// <summary>So lange nach einem eigenen Szenenwechsel wird keine Uhrzeit gesendet bzw. übernommen (Spiel liefert kurz einen alten Wert).</summary>
+        public static float TimeSceneSettleSeconds => _timeSceneSettleSeconds?.Value ?? 3f;
 
         /// <summary>Abstand (Sekunden), in dem der Host das Wetter sendet (bei Änderung sofort).</summary>
         public static float WeatherSyncSeconds => _weatherSyncSeconds?.Value ?? 5f;
@@ -244,6 +248,8 @@ namespace TLDMultiplayer.Core
                 "Abstand in Sekunden, in dem der Host die Uhrzeit sendet");
             _timeSyncToleranceMinutes = _category.CreateEntry("TimeSyncToleranceMinutes", 2f, "Uhrzeit-Toleranz (Spielminuten)",
                 "Ab dieser Abweichung in Spielminuten übernimmt der Client die Uhrzeit des Hosts");
+            _timeSceneSettleSeconds = _category.CreateEntry("TimeSceneSettleSeconds", 3f, "Uhrzeit nach Szenenwechsel ab (s)",
+                "Sekunden nach einem eigenen Szenenwechsel, in denen keine Uhrzeit gesendet bzw. übernommen wird");
             _weatherSyncSeconds = _category.CreateEntry("WeatherSyncSeconds", 5f, "Wetter senden (s)",
                 "Abstand in Sekunden, in dem der Host das Wetter sendet (bei Änderung sofort)");
             _weatherTransitionSeconds = _category.CreateEntry("WeatherTransitionSeconds", 10f, "Wetter-Übergang (s)",

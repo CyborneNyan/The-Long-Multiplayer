@@ -40,6 +40,8 @@ namespace TLDMultiplayer.Sync
         public static void Update(float now)
         {
             if (!PeerConnections.IsHost || PlayerSync.LocalScene == null) return;
+            // Direkt nach dem Laden liefert das Spiel kurz eine alte Uhrzeit (Test 2026-12-14: zweimal 15:35 statt 15:17)
+            if (now - PlayerSync.LocalSceneChangedAt < Config.TimeSceneSettleSeconds) return;
             if (now - _lastSent < Config.TimeSyncSeconds) return;
             if (!TryReadLocal(out int day, out float normalized)) return;
 
@@ -83,6 +85,7 @@ namespace TLDMultiplayer.Sync
             HasHostTime = true;
 
             if (PlayerSync.LocalScene == null) return; // nicht im Spiel: später beim nächsten Paket
+            if (Time.unscaledTime - PlayerSync.LocalSceneChangedAt < Config.TimeSceneSettleSeconds) return; // eigener Szenenwechsel: Uhrzeit erst nach dem Laden angleichen
             if (RestSync.IsActive) return; // gemeinsames Schlafen/Warten: Zeit läuft bei beiden selbst, danach angleichen (3.1)
             if (!TryReadLocal(out int ownDay, out float ownNormalized)) return;
 
