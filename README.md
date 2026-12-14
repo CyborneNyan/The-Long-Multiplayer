@@ -2,7 +2,7 @@
 
 Eine Online-Koop-Mod für **The Long Dark**. Zwei Spieler überleben gemeinsam in derselben Survival-Welt.
 
-> **Status: frühe Testphase (Version 0.0.3).** Vieles ist gebaut, aber noch nicht im Spiel bestätigt. Rechnet mit Fehlern und nutzt **Test-Spielstände**, nicht euren Hauptspielstand.
+> **Status: frühe Testphase (Version 0.0.4).** Vieles ist gebaut, aber noch nicht im Spiel bestätigt. Rechnet mit Fehlern und nutzt **Test-Spielstände**, nicht euren Hauptspielstand.
 
 Die Mod-Datei heißt `TLDMultiplayer.dll`.
 

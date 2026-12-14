@@ -11,7 +11,7 @@
     <Nullable>disable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <Version>0.0.3</Version>
+    <Version>0.0.4</Version>
 
     <!-- Build-Ausgabe nach build\ im Projektwurzelordner -->
     <OutputPath>$(MSBuildThisFileDirectory)..\..\build\</OutputPath>
