@@ -14,14 +14,17 @@ Die Mod-Datei heißt `TLDMultiplayer.dll`.
 | Mitspieler sehen: Position, Blickrichtung, Namensschild | ✅ getestet |
 | Uhrzeit und Wetter kommen vom Host | ✅ getestet |
 | Gemeinsam schlafen bzw. Zeit vergehen lassen | ✅ getestet |
-| Gegenstände ablegen und platzieren | ✅ getestet |
-| Gegenstände aufheben, nur einer bekommt ihn | 🧪 gebaut, Test ausstehend |
+| Gegenstände ablegen, platzieren und aufheben | ✅ getestet |
+| Feuer in Öfen und Lagerfeuern | ✅ getestet |
+| Spiel läuft minimiert weiter, ohne Trennung | ✅ getestet |
 | Weltabgleich: beim Mitspieler liegt, was beim Host liegt | 🧪 gebaut, Test ausstehend |
 | Durchsuchte Container | 🧪 gebaut, Test ausstehend |
-| Feuer in Öfen und Lagerfeuern | 🧪 gebaut, Test ausstehend |
 | Türen öffnen und schließen, Schlösser aufbrechen | 🧪 gebaut, Test ausstehend |
-| Spiel läuft minimiert weiter, ohne Trennung | 🧪 gebaut, Test ausstehend |
-| Tiere, Kämpfe, gemeinsamer Spielstand | ⏳ geplant |
+| Gemeinsamer Spielstand: der Partner spielt in der Welt des Hosts | ⏳ geplant |
+| Bewusstlos statt tot, Wiederbeleben durch den Mitspieler | ⏳ geplant |
+| Lichtquellen des Mitspielers (Fackel, Laterne, Taschenlampe …) | ⏳ geplant |
+| Gegenstände an den Mitspieler übergeben | ⏳ geplant |
+| Tiere und Kämpfe | ⏳ geplant |
 
 ## Grundsätze
 
