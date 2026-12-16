@@ -158,7 +158,10 @@ namespace TLDMultiplayer.Sync
         {
             const string suffix = "(Clone)";
             string name = (item.name ?? string.Empty).Trim();
-            return name.EndsWith(suffix, StringComparison.Ordinal) ? name[..^suffix.Length].TrimEnd() : name;
+            if (name.EndsWith(suffix, StringComparison.Ordinal)) name = name[..^suffix.Length].TrimEnd();
+            // Fest in der Szene liegende Gegenstände heißen z. B. „GEAR_RecycledCan (3)“; die Nummer gehört nicht zum Prefab
+            // (Test 2026-12-15: InstantiateItemAtLocation scheiterte daran mit NullReferenceException)
+            return System.Text.RegularExpressions.Regex.Replace(name, @"\s*\(\d+\)$", string.Empty);
         }
 
         public static Item Describe(GearItem item, string id)
