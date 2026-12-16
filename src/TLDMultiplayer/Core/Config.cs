@@ -57,6 +57,8 @@ namespace TLDMultiplayer.Core
         private static MelonPreferences_Entry<int> _worldItemsPerMessage;
         private static MelonPreferences_Entry<string> _fireLightFuelPrefab;
         private static MelonPreferences_Entry<float> _fireFuelThresholdSeconds;
+        private static MelonPreferences_Entry<float> _fireResyncSeconds;
+        private static MelonPreferences_Entry<float> _fireResyncToleranceSeconds;
 
         /// <summary>Zusätzliche Debug-Ausgaben im Log (Log.Debug). Standard: aus.</summary>
         public static bool DebugLogging => _debugLogging != null && _debugLogging.Value;
@@ -189,6 +191,12 @@ namespace TLDMultiplayer.Core
         /// <summary>Steigt die Restbrenndauer um mehr als so viele (Spiel-)Sekunden, wurde nachgelegt und der Stand wird gesendet.</summary>
         public static float FireFuelThresholdSeconds => _fireFuelThresholdSeconds?.Value ?? 300f;
 
+        /// <summary>Abstand (Echtzeit-s), in dem der Host die Restbrenndauer seiner brennenden Feuer zum Abgleich sendet.</summary>
+        public static float FireResyncSeconds => _fireResyncSeconds?.Value ?? 30f;
+
+        /// <summary>Weicht die eigene Restbrenndauer um mehr als so viele Spiel-Sekunden vom Host ab, wird sie angeglichen.</summary>
+        public static float FireResyncToleranceSeconds => _fireResyncToleranceSeconds?.Value ?? 120f;
+
         /// <summary>Einmal beim Start der Mod aufrufen, bevor Einstellungen gelesen werden.</summary>
         public static void Init()
         {
@@ -284,6 +292,10 @@ namespace TLDMultiplayer.Core
                 "Abstand, in dem die Feuerstellen der eigenen Szene auf Änderungen geprüft werden");
             _fireFuelThresholdSeconds = _category.CreateEntry("FireFuelThresholdSeconds", 300f, "Nachlegen ab (Spiel-s)",
                 "Steigt die Restbrenndauer um mehr als so viele Spiel-Sekunden, gilt das als Nachlegen und wird gesendet");
+            _fireResyncSeconds = _category.CreateEntry("FireResyncSeconds", 30f, "Feuer-Abgleich (s)",
+                "Abstand in Sekunden, in dem der Host die Restbrenndauer seiner brennenden Feuer zum Abgleich sendet");
+            _fireResyncToleranceSeconds = _category.CreateEntry("FireResyncToleranceSeconds", 120f, "Feuer-Abweichung ab (Spiel-s)",
+                "Ab dieser Abweichung der Restbrenndauer in Spiel-Sekunden wird das eigene Feuer an den Host angeglichen");
 
             // Datei sofort schreiben, damit die Einträge in MelonPreferences.cfg sichtbar sind
             _category.SaveToFile(false);

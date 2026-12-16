@@ -42,6 +42,7 @@ namespace TLDMultiplayer.Sync
         private static readonly Dictionary<string, Known> _known = new Dictionary<string, Known>();
         private static string _knownScene;
         private static float _lastPoll = float.NegativeInfinity;
+        private static float _lastResync = float.NegativeInfinity;
         private static bool _registered;
 
         public static void Init()
@@ -60,12 +61,16 @@ namespace TLDMultiplayer.Sync
             _records?.Update(now);
             if (!WorldIds.LocalReady(now) || now - _lastPoll < Config.FireSyncSeconds) return;
             _lastPoll = now;
-            Poll();
+            // Host: brennende Feuer regelmäßig zum Abgleich senden (Test 2026-12-15: Uhr des Partners sprang bei
+            // Aktionen wie Zerlegen 2 h vor, sein Ofen brannte dadurch früher aus)
+            bool resync = PeerConnections.IsHost && now - _lastResync >= Config.FireResyncSeconds;
+            if (resync) _lastResync = now;
+            Poll(resync);
         }
 
         // ---- Eigene Änderungen erkennen ----
 
-        private static void Poll()
+        private static void Poll(bool resync)
         {
             string scene = PlayerSync.LocalScene;
             bool baseline = scene != _knownScene; // erste Prüfung in der Szene: merken, nur brennende Feuer senden
@@ -101,7 +106,11 @@ namespace TLDMultiplayer.Sync
                 if (isNew) reason = fire.m_Campfire != null ? "neues Lagerfeuer" : "neue Feuerstelle";
                 else if (now.State != before.State) reason = $"{before.State} → {now.State}";
                 else if (now.Remaining > before.Remaining + Config.FireFuelThresholdSeconds) reason = $"nachgelegt (+{(now.Remaining - before.Remaining) / 60f:F0} min)";
-                if (reason == null) continue;
+                if (reason == null)
+                {
+                    if (resync && IsBurning(fire)) Send(fire, guid, scene, "Abgleich", quiet: true);
+                    continue;
+                }
                 // Zwischenstände beim Anzünden nicht senden, „Aus“ auch nicht (nur neue Lagerfeuer dürfen aus sein)
                 if (!IsSendable(now.State) && !(isNew && now.State == FireState.Off)) continue;
                 // Heruntergebrannt (nur noch Glut): nicht als brennend melden, das passiert beim anderen von selbst
@@ -111,7 +120,7 @@ namespace TLDMultiplayer.Sync
             }
         }
 
-        private static void Send(Fire fire, string guid, string scene, string reason)
+        private static void Send(Fire fire, string guid, string scene, string reason, bool quiet = false)
         {
             try
             {
@@ -125,7 +134,8 @@ namespace TLDMultiplayer.Sync
                     .WriteString(campfire != null ? campfire.Serialize() ?? string.Empty : string.Empty)
                     .ToArray();
                 _records.RememberAndSend(guid, scene, data);
-                Log.Info($"FireSync: Feuer {guid} in {scene}: {reason}, Zustand {fire.GetFireState()}, Rest {fire.GetRemainingLifeTimeSeconds() / 60f:F0} min, an Mitspieler gemeldet");
+                string text = $"FireSync: Feuer {guid} in {scene}: {reason}, Zustand {fire.GetFireState()}, Rest {fire.GetRemainingLifeTimeSeconds() / 60f:F0} min, an Mitspieler gemeldet";
+                if (quiet) Log.Debug(text); else Log.Info(text);
             }
             catch (Exception ex)
             {
@@ -153,7 +163,7 @@ namespace TLDMultiplayer.Sync
                 .WriteString(fireData).WriteString(campfireData)
                 .ToArray();
             _records.Remember(guid, scene, data, applied: false);
-            Log.Info($"FireSync: {NetworkSession.GetName(sender)}: Feuer{(isCampfire ? " (Lagerfeuer)" : "")} in {scene} jetzt {(FireState)state}, Rest {remaining / 60f:F0} min ({guid})");
+            Log.Debug($"FireSync: {NetworkSession.GetName(sender)}: Feuer{(isCampfire ? " (Lagerfeuer)" : "")} in {scene} jetzt {(FireState)state}, Rest {remaining / 60f:F0} min ({guid})");
         }
 
         /// <summary>Endzustände, die gesendet werden (nicht die Zwischenstände Starting_* beim Anzünden).</summary>
@@ -277,6 +287,19 @@ namespace TLDMultiplayer.Sync
                 // Ausgebrannt bzw. nur Glut: nicht anzünden, eigenes Feuer unverändert lassen
                 // (Test 2026-12-14: Anzünden mit 0 min Rest löschte sonst bei beiden die Glut)
                 Log.Info($"FireSync: Feuer {guid} ohne Restbrenndauer gemeldet, nicht übernommen ({Describe(fire)})");
+                return ApplyResult.Done;
+            }
+
+            if (target == FireState.FullBurn && IsBurning(fire))
+            {
+                // Brennt schon: nur die Restbrenndauer angleichen, wenn sie zu weit abweicht (z. B. nach Zeitsprung)
+                float own = fire.GetRemainingLifeTimeSeconds();
+                if (Math.Abs(own - remaining) > Config.FireResyncToleranceSeconds)
+                {
+                    fire.m_MaxOnTODSeconds = fire.m_ElapsedOnTODSeconds + remaining;
+                    Log.Info($"FireSync: Feuer {guid} Restbrenndauer angeglichen: {own / 60f:F0} → {remaining / 60f:F0} min");
+                }
+                _known[guid] = new Known { State = fire.GetFireState(), Remaining = fire.GetRemainingLifeTimeSeconds() }; // kein Echo
                 return ApplyResult.Done;
             }
 
