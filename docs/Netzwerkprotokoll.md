@@ -1,6 +1,6 @@
 # Netzwerkprotokoll (Roadmap 1.3)
 
-Stand 2026-12-14, Mod-Version 0.0.6, Protokoll-Version 13 (`Core\ModInfo.cs`).
+Stand 2026-12-14, Mod-Version 0.0.7, Protokoll-Version 13 (`Core\ModInfo.cs`).
 
 ## Aufbau einer Nachricht
 
